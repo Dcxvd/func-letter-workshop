@@ -29,7 +29,7 @@
 
 - **安卓版**：到 [Releases](../../releases) 下载最新的 `FuncLetter-v1.7.2.apk`，安装即可（完全离线、无权限）。
 - **网页版**：下载 [`docs/index.html`](docs/index.html) 用浏览器打开。
-- **在线试玩**：https://w173637.github.io/func-letter-workshop/
+- **在线试玩**：https://dcxvd.github.io/func-letter-workshop/
 
 ## 目录结构
 
