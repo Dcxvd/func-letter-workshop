@@ -1,0 +1,2913 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>函数图像字母工坊</title>
+<style>
+  :root {
+    --bg: #0b1020;
+    --panel: rgba(16, 23, 42, 0.94);
+    --border: rgba(148, 163, 184, 0.22);
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.16);
+    --selected: #fbbf24;
+    --green: #34d399;
+    --green-soft: rgba(52, 211, 153, 0.16);
+    --warn: #fb923c;
+    --danger: #f87171;
+    /* 液态玻璃（Liquid Glass） */
+    --glass-bg: rgba(255, 255, 255, 0.055);
+    --glass-border: rgba(255, 255, 255, 0.22);
+    --glass-hi-top: inset 0 1px 0 rgba(255, 255, 255, 0.42);
+    --glass-hi-bot: inset 0 -1px 0 rgba(255, 255, 255, 0.10);
+    --glass-shadow: 0 14px 40px rgba(0, 0, 0, 0.50), 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+  /* 液态玻璃元素：Chromium 支持 backdrop-filter: url(#svg滤镜) 时用位移折射，不支持则退回普通毛玻璃 */
+  .glass-refract {
+    -webkit-backdrop-filter: blur(4px) saturate(170%);
+    backdrop-filter: blur(4px) saturate(170%);
+  }
+  body.lg-ok .glass-refract {
+    -webkit-backdrop-filter: var(--lg-filter, none) blur(2.5px) saturate(185%) brightness(1.04);
+    backdrop-filter: var(--lg-filter, none) blur(2.5px) saturate(185%) brightness(1.04);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  .app {
+    position: relative;
+    width: 100%;
+    height: 100dvh;
+    overflow: hidden;
+  }
+  .topbar {
+    position: absolute;
+    top: calc(env(safe-area-inset-top) + 8px);
+    left: 8px;
+    right: 8px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 10px;
+    border-radius: 28px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.026));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-hi-top), var(--glass-hi-bot), inset 0 0 26px rgba(120, 190, 255, 0.055);
+    overflow: hidden;
+    --lg-filter: url(#lgFilterTop);
+  }
+  .input-wrap {
+    flex: 1 1 170px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(2, 6, 23, 0.38);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 15px;
+    padding: 0 11px;
+    height: 38px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2);
+  }
+  .input-wrap label {
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .input-wrap input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .char-count {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .char-count.near-limit {
+    color: var(--warn);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .toggle-btn {
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.03));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 3px rgba(0, 0, 0, 0.30);
+    color: #cbd5e1;
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, color 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .toggle-btn:active {
+    transform: translateY(0.5px);
+  }
+  .toggle-btn.active {
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.38), rgba(56, 189, 248, 0.14));
+    border-color: rgba(125, 211, 252, 0.80);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.48), 0 0 14px rgba(56, 189, 248, 0.30), 0 1px 3px rgba(0, 0, 0, 0.30);
+    color: #f0f9ff;
+  }
+  .toggle-btn.import-btn {
+    color: #d1fae5;
+    border-color: rgba(52, 211, 153, 0.45);
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.24), rgba(16, 185, 129, 0.08));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 0 10px rgba(16, 185, 129, 0.16);
+  }
+  .toggle-btn.import-btn.has-items {
+    border-color: rgba(52, 211, 153, 0.92);
+    background: linear-gradient(180deg, rgba(52, 211, 153, 0.38), rgba(16, 185, 129, 0.16));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 16px rgba(52, 211, 153, 0.34);
+    color: #ecfdf5;
+  }
+  .toggle-btn.action {
+    color: var(--text);
+    min-width: 34px;
+    padding: 0 9px;
+  }
+  .zoom-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .zoom-readout {
+    min-width: 48px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--text);
+    padding: 0 7px;
+  }
+  .move-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+  .move-group .toggle-btn {
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .move-group .toggle-btn.action {
+    min-width: 30px;
+    padding: 0 6px;
+  }
+  .toggle-btn:disabled {
+    opacity: 0.32;
+    cursor: default;
+  }
+  .move-readout {
+    width: 82px;
+    box-sizing: border-box;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: #fde68a;
+    padding: 0 4px;
+    border-color: rgba(251, 191, 36, 0.35);
+  }
+  .move-readout.shifted {
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.30), rgba(251, 191, 36, 0.10));
+    border-color: rgba(251, 191, 36, 0.80);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 12px rgba(251, 191, 36, 0.22);
+    color: #fef3c7;
+  }
+  .move-mode {
+    min-width: 42px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  .move-mode.active {
+    background: linear-gradient(180deg, rgba(251, 191, 36, 0.34), rgba(251, 191, 36, 0.12));
+    border-color: rgba(251, 191, 36, 0.88);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.42), 0 0 14px rgba(251, 191, 36, 0.32);
+    color: #fef3c7;
+  }
+  .stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .hint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 120px);
+    transform: translateX(-50%);
+    max-width: calc(100% - 32px);
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.04));
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    color: #cbd5e1;
+    font-size: 11px;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 14;
+    -webkit-backdrop-filter: blur(10px) saturate(160%);
+    backdrop-filter: blur(10px) saturate(160%);
+  }
+  .toast {
+    position: absolute;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom) + 70px);
+    transform: translateX(-50%);
+    max-width: calc(100% - 28px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.62));
+    border: 1px solid rgba(251, 191, 36, 0.60);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    color: #fde68a;
+    font-size: 12.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s;
+    z-index: 16;
+    -webkit-backdrop-filter: blur(12px) saturate(160%);
+    backdrop-filter: blur(12px) saturate(160%);
+  }
+  .toast.show {
+    opacity: 1;
+  }
+  body.eq-open .toast,
+  body.eq-open .hint {
+    bottom: calc(env(safe-area-inset-bottom) + 32vh + 22px);
+  }
+  .eq-panel {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: calc(env(safe-area-inset-bottom) + 10px);
+    z-index: 15;
+    height: 32vh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 26px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.085), rgba(255, 255, 255, 0.026));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), var(--glass-hi-top), var(--glass-hi-bot), inset 0 0 26px rgba(120, 190, 255, 0.055);
+    --lg-filter: url(#lgFilterPanel);
+  }
+  .eq-panel.hidden {
+    display: none;
+  }
+  .eq-panel.collapsed {
+    height: 46px;
+  }
+  .eq-handle {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 6px 12px 4px;
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    font-size: 12px;
+    font-family: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .eq-handle:active {
+    background: rgba(148, 163, 184, 0.08);
+  }
+  .eq-grip {
+    width: 36px;
+    height: 4px;
+    border-radius: 2px;
+    background: rgba(148, 163, 184, 0.45);
+    flex: 0 0 auto;
+  }
+  .eq-handle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 18px;
+    line-height: 18px;
+  }
+  .eq-handle-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: var(--muted);
+  }
+  .eq-panel.collapsed .eq-handle-text {
+    color: var(--selected);
+  }
+  .eq-chevron {
+    flex: 0 0 auto;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .eq-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 12px 9px;
+  }
+  .eq-panel.collapsed .eq-body {
+    display: none;
+  }
+  .eq-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .eq-header strong {
+    color: var(--selected);
+    font-size: 13px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .eq-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    color: #cbd5e1;
+  }
+  .eq-list li {
+    padding: 2px 6px;
+    border-radius: 5px;
+    word-break: break-word;
+  }
+  .eq-list li:nth-child(odd) {
+    background: rgba(148, 163, 184, 0.06);
+  }
+  .eq-tag {
+    color: var(--accent);
+    margin-right: 6px;
+  }
+  .eq-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+
+  /* 导入函数弹窗 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.52);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    z-index: 50;
+    padding: 12px;
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .modal-backdrop.hidden {
+    display: none;
+  }
+  .modal {
+    width: 100%;
+    max-width: 560px;
+    max-height: 86dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: linear-gradient(180deg, rgba(30, 41, 59, 0.72), rgba(15, 23, 42, 0.66));
+    border: 1px solid var(--glass-border);
+    border-radius: 26px;
+    padding: 14px;
+    box-shadow: var(--glass-shadow), var(--glass-hi-top), var(--glass-hi-bot);
+    overflow: hidden;
+    --lg-filter: url(#lgFilterModal);
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .modal-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.7);
+    color: var(--text);
+    font-size: 16px;
+    cursor: pointer;
+  }
+  .modal-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mini-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: rgba(30, 41, 59, 0.75);
+    color: var(--text);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .mini-btn.primary-soft {
+    border-color: rgba(52, 211, 153, 0.55);
+    background: rgba(16, 185, 129, 0.16);
+    color: #d1fae5;
+  }
+  .modal textarea {
+    width: 100%;
+    min-height: 150px;
+    flex: 1 1 auto;
+    resize: vertical;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: rgba(2, 6, 23, 0.8);
+    color: var(--text);
+    padding: 10px;
+    font-size: 13px;
+    line-height: 1.55;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+  }
+  .modal textarea:focus {
+    border-color: var(--green);
+  }
+  .modal-help {
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--muted);
+    background: rgba(30, 41, 59, 0.45);
+    border-radius: 8px;
+    padding: 7px 9px;
+  }
+  .modal-status {
+    font-size: 12px;
+    line-height: 1.45;
+    min-height: 18px;
+    color: var(--green);
+  }
+  .modal-status.err {
+    color: var(--danger);
+  }
+  .modal-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-actions-right {
+    display: flex;
+    gap: 8px;
+  }
+  .btn-apply {
+    height: 36px;
+    padding: 0 16px;
+    border-radius: 9px;
+    border: none;
+    background: #10b981;
+    color: #052e16;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-clear {
+    height: 36px;
+    padding: 0 12px;
+    border-radius: 9px;
+    border: 1px solid rgba(248, 113, 113, 0.4);
+    background: rgba(239, 68, 68, 0.12);
+    color: #fecaca;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  @media (min-width: 640px) {
+    .modal-backdrop {
+      align-items: center;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .topbar {
+      padding: 6px 8px;
+      gap: 5px;
+      border-radius: 22px;
+    }
+    .input-wrap {
+      height: 30px;
+    }
+    .toggle-btn {
+      height: 28px;
+      padding: 0 7px;
+      font-size: 11.5px;
+      border-radius: 10px;
+    }
+    .eq-panel {
+      height: 40vh;
+    }
+    .eq-panel.collapsed {
+      height: 42px;
+    }
+    .eq-body {
+      padding: 0 10px 6px;
+    }
+    .eq-handle {
+      padding: 4px 10px 2px;
+      gap: 2px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar glass-refract">
+    <div class="input-wrap">
+      <label for="textInput">f(x)=</label>
+      <input id="textInput" type="text" value="" maxlength="120" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="输入字母或数字">
+      <span class="char-count" id="charCount">5/120</span>
+    </div>
+    <div class="controls">
+      <button id="btnGrid" class="toggle-btn active" type="button">网格</button>
+      <button id="btnPoints" class="toggle-btn active" type="button">描点</button>
+      <button id="btnEq" class="toggle-btn active" type="button">方程</button>
+      <button id="btnImport" class="toggle-btn import-btn" type="button">导入函数</button>
+      <div class="zoom-group">
+        <button id="btnZoomOut" class="toggle-btn action" type="button" title="缩小">−</button>
+        <button id="btnZoomReset" class="toggle-btn action zoom-readout" type="button" title="重置缩放和平移">100%</button>
+        <button id="btnZoomIn" class="toggle-btn action" type="button" title="放大">＋</button>
+      </div>
+      <div class="move-group" id="moveGroup">
+        <button id="btnMoveAll" class="toggle-btn action move-mode" type="button" title="整串模式：关（点一下开启，整串字母一起动）">整串</button>
+        <button id="btnMoveLeft" class="toggle-btn action" type="button" title="左移 0.5 格（长按连续）；整串模式下整串一起移">←</button>
+        <button id="btnMoveRight" class="toggle-btn action" type="button" title="右移 0.5 格（长按连续）；整串模式下整串一起移">→</button>
+        <button id="btnMoveUp" class="toggle-btn action" type="button" title="上移 0.5 格（长按连续）；整串模式下整串一起移">↑</button>
+        <button id="btnMoveDown" class="toggle-btn action" type="button" title="下移 0.5 格（长按连续）；整串模式下整串一起移">↓</button>
+        <button id="btnMoveReset" class="toggle-btn action move-readout" type="button" title="当前范围（整串/选中字母）的偏移读数，点一下清零复位">0,0</button>
+        <button id="btnUndo" class="toggle-btn action" type="button" title="撤回上一步" disabled>↶</button>
+        <button id="btnRedo" class="toggle-btn action" type="button" title="撤回撤回（重做）" disabled>↷</button>
+      </div>
+      <button id="btnReplay" class="toggle-btn action" type="button" title="重播描线动画">↻</button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <canvas id="plot"></canvas>
+    <div class="hint" id="hint">拖字母可移动 · 「整串」整串一起动 · 曲线可拖 · 双指缩放/平移</div>
+    <div class="toast" id="toast"></div>
+  </main>
+
+  <section class="eq-panel glass-refract collapsed" id="eqPanel">
+    <button class="eq-handle" id="eqHandle" type="button" aria-expanded="false">
+      <span class="eq-grip"></span>
+      <span class="eq-handle-row">
+        <span class="eq-handle-text" id="eqHandleText">方程面板 · 点这里展开</span>
+        <span class="eq-chevron" id="eqChevron">展开 ▴</span>
+      </span>
+    </button>
+    <div class="eq-body" id="eqBody">
+      <div class="eq-header">
+        <strong id="eqTitle">分段函数与参数方程</strong>
+        <span id="eqMeta">局部坐标 y ∈ [-1.1, 4]</span>
+      </div>
+      <ul class="eq-list" id="eqList"></ul>
+    </div>
+  </section>
+</div>
+
+<div class="modal-backdrop hidden" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+  <div class="modal glass-refract">
+    <div class="modal-head">
+      <h2 id="importTitle">一键粘贴导入多个函数</h2>
+      <button class="modal-close" id="btnCloseModal" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="modal-toolbar">
+      <button class="mini-btn primary-soft" id="btnPasteClip" type="button">从剪贴板粘贴</button>
+      <button class="mini-btn" id="btnSampleWave" type="button">示例: 波浪与圆</button>
+      <button class="mini-btn" id="btnSampleHeart" type="button">示例: 心形曲线</button>
+      <button class="mini-btn" id="btnClearText" type="button">清空文本</button>
+    </div>
+    <textarea id="funcTextarea" spellcheck="false" placeholder="每行一条方程（也支持 ; 分隔），例如：&#10;y = sin(x)&#10;y = 0.25x^2 - 2, x ∈ [-4, 4]&#10;x = 2cos(t), y = 2sin(t), t ∈ [0, 6.28]&#10;x = 0, y ∈ [-3, 3]&#10;也支持直接粘贴本工坊底部显示的任意方程！"></textarea>
+    <div class="modal-help">
+      支持：<code>y = f(x)</code>、<code>x = c</code>、参数方程 <code>x = f(t), y = g(t)</code>、二次贝塞尔 <code>B(t) = ...</code>。可用 <code>sin cos tan abs sqrt ln log exp</code>、<code>pi π e</code>、<code>^</code> 和隐式乘法（如 <code>2x</code>、<code>3sin(x)</code>），可选范围 <code>, x ∈ [a, b]</code>。
+    </div>
+    <div class="modal-status" id="importStatus"></div>
+    <div class="modal-actions">
+      <button class="btn-clear" id="btnClearFuncs" type="button">清空已导入</button>
+      <div class="modal-actions-right">
+        <button class="toggle-btn action" id="btnCancelModal" type="button">取消</button>
+        <button class="btn-apply" id="btnApplyFuncs" type="button">解析并绘制</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<svg id="lgDefs" width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none" aria-hidden="true" focusable="false"><defs></defs></svg>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+   * 一、数学图元与字符定义模块（局部坐标系：大写 y ∈ [0, 4]，小写降部至 -1.1）
+   * ========================================================= */
+  const L = (x1, y1, x2, y2) => ({ type: 'line', x1, y1, x2, y2 });
+  const A = (cx, cy, rx, ry, t0, t1) => ({ type: 'arc', cx, cy, rx, ry, t0, t1 });
+  const Q = (x0, y0, cx, cy, x1, y1) => ({ type: 'quad', x0, y0, cx, cy, x1, y1 });
+  const S = (x0, x1, y0, amp, freq, phase = 0) => ({ type: 'sin', x0, x1, y0, amp, freq, phase });
+
+  const PI = Math.PI;
+  const TAU = Math.PI * 2;
+  const CHAR_HEIGHT = 4.0;
+  const CHAR_GAP = 0.72;
+  const MAX_CHARS = 120;
+  const MIN_ZOOM = 0.1;
+  const MAX_ZOOM = 8.0;
+
+  const CUSTOM_COLORS = ['#34d399', '#f472b6', '#a78bfa', '#fb7185', '#2dd4bf', '#facc15', '#60a5fa', '#fb923c'];
+
+  const GLYPHS = {
+    ' ': { w: 1.5, prims: [] },
+
+    /* ---------- 大写字母 A-Z ---------- */
+    'A': { w: 2.6, prims: [L(0, 0, 1.3, 4), L(1.3, 4, 2.6, 0), L(0.49, 1.5, 2.11, 1.5)] },
+    'B': {
+      w: 2.5,
+      prims: [
+        L(0, 0, 0, 4), L(0, 4, 1.35, 4),
+        A(1.35, 3.0, 0.98, 1.0, PI / 2, -PI / 2),
+        L(0, 2.0, 1.4, 2.0),
+        A(1.4, 1.0, 1.1, 1.0, PI / 2, -PI / 2),
+        L(0, 0, 1.4, 0)
+      ]
+    },
+    'C': { w: 2.55, prims: [A(1.38, 2.0, 1.3, 2.0, 0.68, TAU - 0.68)] },
+    'D': {
+      w: 2.55,
+      prims: [L(0, 0, 0, 4), L(0, 4, 0.95, 4), A(0.95, 2.0, 1.58, 2.0, PI / 2, -PI / 2), L(0, 0, 0.95, 0)]
+    },
+    'E': { w: 2.3, prims: [L(0, 0, 0, 4), L(0, 4, 2.3, 4), L(0, 2, 1.9, 2), L(0, 0, 2.3, 0)] },
+    'F': { w: 2.25, prims: [L(0, 0, 0, 4), L(0, 4, 2.25, 4), L(0, 2.05, 1.85, 2.05)] },
+    'G': {
+      w: 2.7,
+      prims: [A(1.38, 2.0, 1.32, 2.0, 0.72, TAU - 0.08), L(1.45, 1.84, 2.69, 1.84), L(2.69, 1.84, 2.69, 0.35)]
+    },
+    'H': { w: 2.5, prims: [L(0, 0, 0, 4), L(2.5, 0, 2.5, 4), L(0, 2, 2.5, 2)] },
+    'I': { w: 1.5, prims: [L(0.05, 4, 1.45, 4), L(0.75, 0, 0.75, 4), L(0.05, 0, 1.45, 0)] },
+    'J': { w: 2.3, prims: [L(0.85, 4, 2.25, 4), L(2.05, 1.15, 2.05, 4), A(1.05, 1.15, 1.0, 1.15, 0, -PI)] },
+    'K': { w: 2.5, prims: [L(0, 0, 0, 4), L(0, 1.65, 2.4, 4), L(0.78, 2.42, 2.5, 0)] },
+    'L': { w: 2.25, prims: [L(0, 0, 0, 4), L(0, 0, 2.25, 0)] },
+    'M': { w: 3.0, prims: [L(0, 0, 0, 4), L(0, 4, 1.5, 1.25), L(1.5, 1.25, 3.0, 4), L(3.0, 4, 3.0, 0)] },
+    'N': { w: 2.5, prims: [L(0, 0, 0, 4), L(0, 4, 2.5, 0), L(2.5, 0, 2.5, 4)] },
+    'O': { w: 2.7, prims: [A(1.35, 2.0, 1.32, 2.0, 0, TAU)] },
+    'P': {
+      w: 2.45,
+      prims: [L(0, 0, 0, 4), L(0, 4, 1.35, 4), A(1.35, 2.95, 1.08, 1.05, PI / 2, -PI / 2), L(0, 1.9, 1.35, 1.9)]
+    },
+    'Q': { w: 2.7, prims: [A(1.35, 2.0, 1.32, 2.0, 0, TAU), L(1.52, 1.15, 2.68, -0.1)] },
+    'R': {
+      w: 2.5,
+      prims: [
+        L(0, 0, 0, 4), L(0, 4, 1.32, 4),
+        A(1.32, 2.95, 1.08, 1.05, PI / 2, -PI / 2),
+        L(0, 1.9, 1.32, 1.9), L(1.25, 1.9, 2.5, 0)
+      ]
+    },
+    'S': { w: 2.45, prims: [A(1.22, 3.0, 1.12, 1.0, 0.48, 1.5 * PI), A(1.22, 1.0, 1.18, 1.0, 0.5 * PI, -PI - 0.48)] },
+    'T': { w: 2.6, prims: [L(0, 4, 2.6, 4), L(1.3, 0, 1.3, 4)] },
+    'U': { w: 2.5, prims: [L(0, 1.35, 0, 4), A(1.25, 1.35, 1.25, 1.35, PI, TAU), L(2.5, 1.35, 2.5, 4)] },
+    'V': { w: 2.6, prims: [L(0, 4, 1.3, 0), L(1.3, 0, 2.6, 4)] },
+    'W': { w: 3.1, prims: [L(0, 4, 0.68, 0), L(0.68, 0, 1.55, 2.35), L(1.55, 2.35, 2.42, 0), L(2.42, 0, 3.1, 4)] },
+    'X': { w: 2.5, prims: [L(0, 4, 2.5, 0), L(0, 0, 2.5, 4)] },
+    'Y': { w: 2.5, prims: [L(0, 4, 1.25, 1.95), L(2.5, 4, 1.25, 1.95), L(1.25, 1.95, 1.25, 0)] },
+    'Z': { w: 2.45, prims: [L(0, 4, 2.45, 4), L(2.45, 4, 0, 0), L(0, 0, 2.45, 0)] },
+
+    /* ---------- 小写字母 a-z ---------- */
+    'a': {
+      w: 2.15,
+      prims: [
+        A(0.98, 1.62, 0.87, 0.88, 2.62, 0.0),
+        L(1.85, 1.62, 1.85, 0.30),
+        A(2.08, 0.30, 0.23, 0.30, PI, 1.48 * PI),
+        L(1.85, 1.40, 0.98, 1.40),
+        A(0.98, 0.70, 0.87, 0.70, PI / 2, 1.5 * PI),
+        Q(0.98, 0.00, 1.52, 0.00, 1.85, 0.48)
+      ]
+    },
+    'b': { w: 2.05, prims: [L(0, 0, 0, 4), A(1.04, 1.25, 1.0, 1.25, 0, TAU)] },
+    'c': { w: 2.05, prims: [A(1.1, 1.25, 1.04, 1.25, 0.65, TAU - 0.65)] },
+    'd': { w: 2.05, prims: [L(2.04, 0, 2.04, 4), A(1.0, 1.25, 1.0, 1.25, 0, TAU)] },
+    'e': { w: 2.1, prims: [A(1.08, 1.25, 1.04, 1.25, 0.04, TAU - 0.56), L(0.04, 1.3, 2.12, 1.3)] },
+    'f': { w: 1.55, prims: [A(1.22, 3.25, 0.62, 0.75, 0.25, PI), L(0.6, 0, 0.6, 3.25), L(0.05, 2.35, 1.48, 2.35)] },
+    'g': {
+      w: 2.05,
+      prims: [A(1.0, 1.25, 0.98, 1.25, 0, TAU), L(1.98, 2.45, 1.98, -0.22), A(1.02, -0.22, 0.96, 0.86, 0, -PI * 0.88)]
+    },
+    'h': { w: 1.92, prims: [L(0, 0, 0, 4), A(0.95, 1.45, 0.95, 1.05, PI, 0), L(1.9, 0, 1.9, 1.45)] },
+    'i': { w: 1.1, prims: [L(0.55, 0, 0.55, 2.45), A(0.55, 3.55, 0.14, 0.14, 0, TAU)] },
+    'j': {
+      w: 1.25,
+      prims: [L(0.95, -0.22, 0.95, 2.45), A(0.45, -0.22, 0.5, 0.78, 0, -PI * 0.86), A(0.95, 3.55, 0.14, 0.14, 0, TAU)]
+    },
+    'k': { w: 1.88, prims: [L(0, 0, 0, 4), L(0, 1.05, 1.78, 2.5), L(0.66, 1.58, 1.86, 0)] },
+    'l': { w: 1.15, prims: [L(0.45, 0.35, 0.45, 4), A(0.8, 0.35, 0.35, 0.35, PI, 1.5 * PI)] },
+    'm': {
+      w: 3.0,
+      prims: [
+        L(0, 0, 0, 2.5), A(0.75, 1.55, 0.75, 0.95, PI, 0),
+        L(1.5, 0, 1.5, 1.55), A(2.25, 1.55, 0.75, 0.95, PI, 0), L(3.0, 0, 3.0, 1.55)
+      ]
+    },
+    'n': { w: 1.92, prims: [L(0, 0, 0, 2.5), A(0.95, 1.45, 0.95, 1.05, PI, 0), L(1.9, 0, 1.9, 1.45)] },
+    'o': { w: 2.1, prims: [A(1.05, 1.25, 1.04, 1.25, 0, TAU)] },
+    'p': { w: 2.05, prims: [L(0, -1.08, 0, 2.5), A(1.04, 1.25, 1.0, 1.25, 0, TAU)] },
+    'q': { w: 2.05, prims: [L(2.04, -1.08, 2.04, 2.5), A(1.0, 1.25, 1.0, 1.25, 0, TAU)] },
+    'r': { w: 1.6, prims: [L(0.2, 0, 0.2, 2.5), A(1.0, 1.65, 0.8, 0.85, PI, 0.42)] },
+    's': { w: 1.9, prims: [A(0.95, 1.88, 0.85, 0.62, 0.46, 1.5 * PI), A(0.95, 0.62, 0.88, 0.62, 0.5 * PI, -PI - 0.46)] },
+    't': { w: 1.65, prims: [L(0.72, 0.58, 0.72, 3.65), A(1.22, 0.58, 0.5, 0.58, PI, 1.68 * PI), L(0.05, 2.45, 1.6, 2.45)] },
+    'u': { w: 1.92, prims: [L(0, 1.05, 0, 2.5), A(0.95, 1.05, 0.95, 1.05, PI, TAU), L(1.9, 0, 1.9, 2.5)] },
+    'v': { w: 1.92, prims: [L(0, 2.5, 0.96, 0), L(0.96, 0, 1.92, 2.5)] },
+    'w': { w: 2.5, prims: [L(0, 2.5, 0.58, 0), L(0.58, 0, 1.25, 1.75), L(1.25, 1.75, 1.92, 0), L(1.92, 0, 2.5, 2.5)] },
+    'x': { w: 1.9, prims: [L(0, 2.5, 1.9, 0), L(0, 0, 1.9, 2.5)] },
+    'y': { w: 1.95, prims: [L(0, 2.5, 0.96, 0), L(1.95, 2.5, 0.32, -1.05)] },
+    'z': { w: 1.85, prims: [L(0, 2.5, 1.85, 2.5), L(1.85, 2.5, 0, 0), L(0, 0, 1.85, 0)] },
+
+    /* ---------- 数字 0-9 ---------- */
+    '0': { w: 2.5, prims: [A(1.25, 2.0, 1.2, 2.0, 0, TAU), L(0.45, 0.65, 2.05, 3.35)] },
+    '1': { w: 2.1, prims: [L(0.25, 3.15, 1.2, 4), L(1.2, 0, 1.2, 4), L(0.3, 0, 2.05, 0)] },
+    '2': { w: 2.45, prims: [A(1.2, 2.95, 1.12, 1.05, PI - 0.35, -0.32), Q(2.26, 2.62, 1.55, 1.48, 0.05, 0), L(0.05, 0, 2.42, 0)] },
+    '3': { w: 2.4, prims: [A(1.12, 3.0, 1.08, 1.0, PI - 0.55, -PI / 2), A(1.12, 1.0, 1.2, 1.0, PI / 2, -PI + 0.55)] },
+    '4': { w: 2.55, prims: [L(1.88, 0, 1.88, 4), L(1.88, 4, 0.05, 1.28), L(0.05, 1.28, 2.52, 1.28)] },
+    '5': { w: 2.45, prims: [L(0.25, 4, 2.25, 4), L(0.25, 4, 0.25, 2.15), L(0.25, 2.15, 0.52, 2.28), A(1.2, 1.25, 1.22, 1.25, 2.16, -2.62)] },
+    '6': { w: 2.5, prims: [Q(2.15, 3.65, 0.0, 4.15, 0.05, 1.25), A(1.25, 1.25, 1.2, 1.25, 0, TAU)] },
+    '7': { w: 2.4, prims: [L(0.08, 4, 2.38, 4), L(2.38, 4, 0.85, 0)] },
+    '8': { w: 2.5, prims: [A(1.25, 3.05, 1.02, 0.95, 0, TAU), A(1.25, 1.05, 1.2, 1.05, 0, TAU)] },
+    '9': { w: 2.5, prims: [A(1.25, 2.75, 1.2, 1.25, 0, TAU), Q(2.45, 2.75, 2.48, -0.15, 0.35, 0.35)] }
+  };
+
+  /* =========================================================
+   * 二、纯原生安全数学表达式解析器（零 eval / new Function）
+   * ========================================================= */
+  const MATH_FUNCS = {
+    sin: Math.sin,
+    cos: Math.cos,
+    tan: Math.tan,
+    asin: Math.asin,
+    acos: Math.acos,
+    atan: Math.atan,
+    abs: Math.abs,
+    sqrt: Math.sqrt,
+    ln: Math.log,
+    log: (v) => (Math.log10 ? Math.log10(v) : Math.log(v) / Math.LN10),
+    exp: Math.exp,
+    floor: Math.floor,
+    ceil: Math.ceil,
+    sign: Math.sign
+  };
+
+  function normalizeMathText(s) {
+    return s
+      .replace(/，/g, ',')
+      .replace(/；/g, ';')
+      .replace(/（/g, '(')
+      .replace(/）/g, ')')
+      .replace(/［/g, '[')
+      .replace(/］/g, ']')
+      .replace(/＝/g, '=')
+      .replace(/＋/g, '+')
+      .replace(/[－−–—]/g, '-')
+      .replace(/[×·]/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/²/g, '^2')
+      .replace(/³/g, '^3')
+      .replace(/π/g, 'pi');
+  }
+
+  function tokenize(expr) {
+    const tokens = [];
+    let i = 0;
+    while (i < expr.length) {
+      const ch = expr[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      if (/[0-9.]/.test(ch)) {
+        let num = '';
+        let dots = 0;
+        while (i < expr.length && /[0-9.]/.test(expr[i])) {
+          if (expr[i] === '.') dots++;
+          if (dots > 1) throw new Error('数字格式错误');
+          num += expr[i++];
+        }
+        const val = parseFloat(num);
+        if (!Number.isFinite(val)) throw new Error('无效数字');
+        tokens.push({ type: 'num', val });
+        continue;
+      }
+      if (/[a-zA-Z_]/.test(ch)) {
+        let id = '';
+        while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i])) id += expr[i++];
+        tokens.push({ type: 'id', val: id.toLowerCase() });
+        continue;
+      }
+      if ('+-*/^()'.includes(ch)) {
+        tokens.push({ type: 'op', val: ch });
+        i++;
+        continue;
+      }
+      throw new Error(`无法识别符号 "${ch}"`);
+    }
+
+    // 处理隐式乘法，如 2x、3sin(x)、x(x+1)、pi x、(x+1)(x-1)
+    const out = [];
+    const isValueEnd = (t) => t && (t.type === 'num' || (t.type === 'op' && t.val === ')') || (t.type === 'id' && !MATH_FUNCS[t.val]));
+    const isValueStart = (t) => t && (t.type === 'num' || t.type === 'id' || (t.type === 'op' && t.val === '('));
+    for (let k = 0; k < tokens.length; k++) {
+      const cur = tokens[k];
+      if (out.length > 0 && isValueEnd(out[out.length - 1]) && isValueStart(cur)) {
+        out.push({ type: 'op', val: '*' });
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+
+  function compileExpression(rawExpr) {
+    const tokens = tokenize(normalizeMathText(rawExpr));
+    if (tokens.length === 0) throw new Error('表达式为空');
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const next = () => tokens[pos++];
+
+    function parseAddSub() {
+      let node = parseMulDiv();
+      while (peek() && peek().type === 'op' && (peek().val === '+' || peek().val === '-')) {
+        const op = next().val;
+        const right = parseMulDiv();
+        const left = node;
+        node = op === '+' ? (v) => left(v) + right(v) : (v) => left(v) - right(v);
+      }
+      return node;
+    }
+
+    function parseMulDiv() {
+      let node = parseUnary();
+      while (peek() && peek().type === 'op' && (peek().val === '*' || peek().val === '/')) {
+        const op = next().val;
+        const right = parseUnary();
+        const left = node;
+        node = op === '*' ? (v) => left(v) * right(v) : (v) => left(v) / right(v);
+      }
+      return node;
+    }
+
+    function parseUnary() {
+      if (peek() && peek().type === 'op' && peek().val === '+') {
+        next();
+        return parseUnary();
+      }
+      if (peek() && peek().type === 'op' && peek().val === '-') {
+        next();
+        const inner = parseUnary();
+        return (v) => -inner(v);
+      }
+      return parsePower();
+    }
+
+    function parsePower() {
+      const base = parsePrimary();
+      if (peek() && peek().type === 'op' && peek().val === '^') {
+        next();
+        const exp = parseUnary();
+        return (v) => Math.pow(base(v), exp(v));
+      }
+      return base;
+    }
+
+    function parsePrimary() {
+      const t = next();
+      if (!t) throw new Error('表达式不完整');
+      if (t.type === 'num') return () => t.val;
+      if (t.type === 'op' && t.val === '(') {
+        const inner = parseAddSub();
+        const close = next();
+        if (!close || close.type !== 'op' || close.val !== ')') throw new Error('缺少右括号 ")"');
+        return inner;
+      }
+      if (t.type === 'id') {
+        if (t.val === 'pi') return () => Math.PI;
+        if (t.val === 'e') return () => Math.E;
+        if (t.val === 'x' || t.val === 't') {
+          const name = t.val;
+          return (v) => (name === 'x' ? v.x : v.t);
+        }
+        if (MATH_FUNCS[t.val]) {
+          const fn = MATH_FUNCS[t.val];
+          const open = next();
+          if (!open || open.type !== 'op' || open.val !== '(') {
+            throw new Error(`函数 ${t.val} 后需要 "("`);
+          }
+          const arg = parseAddSub();
+          const close = next();
+          if (!close || close.type !== 'op' || close.val !== ')') {
+            throw new Error(`函数 ${t.val} 缺少 ")"`);
+          }
+          return (v) => fn(arg(v));
+        }
+        throw new Error(`不支持的变量或函数 "${t.val}"`);
+      }
+      throw new Error(`语法错误 "${t.val}"`);
+    }
+
+    const fn = parseAddSub();
+    if (pos !== tokens.length) throw new Error(`多余符号 "${tokens[pos].val}"`);
+    return fn;
+  }
+
+  function parseRange(str, defaultVar) {
+    const s = normalizeMathText(str).trim();
+    const m = s.match(/^(?:([xyt])\s*(?:∈|in)\s*)?\[\s*([^,\]]+)\s*,\s*([^\]]+)\s*\]$/i);
+    if (!m) return null;
+    const varName = (m[1] || defaultVar || 'x').toLowerCase();
+    const a = compileExpression(m[2])({ x: 0, t: 0 });
+    const b = compileExpression(m[3])({ x: 0, t: 0 });
+    if (!Number.isFinite(a) || !Number.isFinite(b)) throw new Error('范围必须是有效数值');
+    return { varName, min: Math.min(a, b), max: Math.max(a, b) };
+  }
+
+  function parseFunctionLine(rawLine, color) {
+    let line = rawLine.trim();
+    // 自动剥离工坊自带的 "[1 直线] " 等前缀标签
+    line = line.replace(/^\[\s*\d+[^\]]*\]\s*/, '').trim();
+    if (!line || line.startsWith('#') || line.startsWith('//')) return null;
+
+    const norm = normalizeMathText(line);
+
+    // 1. 兼容工坊导出的二次贝塞尔格式: B(t) = (1-t)^2(x0,y0) + 2t(1-t)(cx,cy) + t^2(x1,y1), t ∈ [0, 1]
+    const bz = norm.match(/^b\s*\(\s*t\s*\)\s*=\s*\(\s*1\s*-\s*t\s*\)\s*\^\s*2\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*\+\s*2\s*t\s*\(\s*1\s*-\s*t\s*\)\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)\s*\+\s*t\s*\^\s*2\s*\(\s*([^,]+)\s*,\s*([^)]+)\s*\)(?:\s*,\s*(.*))?$/i);
+    if (bz) {
+      const nums = [bz[1], bz[2], bz[3], bz[4], bz[5], bz[6]].map((n) => compileExpression(n)({ x: 0, t: 0 }));
+      let tMin = 0, tMax = 1;
+      if (bz[7]) {
+        const r = parseRange(bz[7], 't');
+        if (r) { tMin = r.min; tMax = r.max; }
+      }
+      const [x0, y0, cx, cy, x1, y1] = nums;
+      return {
+        kind: 'parametric',
+        color,
+        label: line,
+        tMin,
+        tMax,
+        fx: ({ t }) => (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1,
+        fy: ({ t }) => (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1
+      };
+    }
+
+    // 拆分逗号子句（忽略括号和方括号内的逗号）
+    const parts = [];
+    let depth = 0, start = 0;
+    for (let i = 0; i < norm.length; i++) {
+      const ch = norm[i];
+      if (ch === '(' || ch === '[') depth++;
+      else if (ch === ')' || ch === ']') depth = Math.max(0, depth - 1);
+      else if (ch === ',' && depth === 0) {
+        parts.push(norm.slice(start, i).trim());
+        start = i + 1;
+      }
+    }
+    parts.push(norm.slice(start).trim());
+
+    let xExpr = null, yExpr = null, range = null;
+    for (const part of parts) {
+      if (!part) continue;
+      const r = parseRange(part, null);
+      if (r) {
+        range = r;
+        continue;
+      }
+      const mx = part.match(/^x(?:\s*\(\s*t\s*\))?\s*=\s*(.+)$/i);
+      if (mx) { xExpr = mx[1].trim(); continue; }
+      const my = part.match(/^(?:y|f\s*\(\s*x\s*\)|g\s*\(\s*x\s*\)|h\s*\(\s*x\s*\)|y\s*\(\s*t\s*\))\s*=\s*(.+)$/i);
+      if (my) { yExpr = my[1].trim(); continue; }
+      if (!xExpr && !yExpr && !part.includes('=')) {
+        yExpr = part;
+        continue;
+      }
+      throw new Error(`无法解析片段 "${part}"`);
+    }
+
+    if (xExpr && yExpr) {
+      return {
+        kind: 'parametric',
+        color,
+        label: line,
+        tMin: range ? range.min : 0,
+        tMax: range ? range.max : TAU,
+        fx: compileExpression(xExpr),
+        fy: compileExpression(yExpr)
+      };
+    }
+    if (xExpr && !yExpr) {
+      const fx = compileExpression(xExpr);
+      const isConst = !/\bt\b/i.test(xExpr);
+      if (isConst) {
+        return {
+          kind: 'vertical',
+          color,
+          label: line,
+          xVal: fx({ x: 0, t: 0 }),
+          yMin: range ? range.min : null,
+          yMax: range ? range.max : null
+        };
+      }
+      return {
+        kind: 'parametric',
+        color,
+        label: line,
+        tMin: range ? range.min : -5,
+        tMax: range ? range.max : 5,
+        fx,
+        fy: ({ t }) => t
+      };
+    }
+    if (yExpr) {
+      return {
+        kind: 'explicit',
+        color,
+        label: line,
+        xMin: range ? range.min : null,
+        xMax: range ? range.max : null,
+        fy: compileExpression(yExpr)
+      };
+    }
+    throw new Error('未找到有效方程');
+  }
+
+  function parseMultipleFunctions(text) {
+    const rawItems = text.split(/[\r\n;；]+/);
+    const funcs = [];
+    const errors = [];
+    rawItems.forEach((raw, idx) => {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('//')) return;
+      try {
+        const color = CUSTOM_COLORS[funcs.length % CUSTOM_COLORS.length];
+        const f = parseFunctionLine(trimmed, color);
+        if (f) funcs.push(f);
+      } catch (err) {
+        errors.push(`第 ${idx + 1} 行：${err.message}`);
+      }
+    });
+    return { funcs, errors };
+  }
+
+  /* =========================================================
+   * 三、曲线采样与方程文本格式化
+   * ========================================================= */
+  const fmt = (n) => {
+    const v = Math.abs(n) < 1e-4 ? 0 : n;
+    return Number(v.toFixed(2)).toString();
+  };
+
+  function samplePrimitive(p, offsetX, offsetY, quality = 1) {
+    const pts = [];
+    if (p.type === 'line') {
+      const steps = Math.max(4, Math.round(14 * quality));
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        pts.push({ x: offsetX + p.x1 + (p.x2 - p.x1) * u, y: offsetY + p.y1 + (p.y2 - p.y1) * u });
+      }
+    } else if (p.type === 'arc') {
+      const span = Math.abs(p.t1 - p.t0);
+      const steps = Math.max(14, Math.ceil(span * 13 * quality));
+      for (let i = 0; i <= steps; i++) {
+        const t = p.t0 + (p.t1 - p.t0) * (i / steps);
+        pts.push({ x: offsetX + p.cx + p.rx * Math.cos(t), y: offsetY + p.cy + p.ry * Math.sin(t) });
+      }
+    } else if (p.type === 'quad') {
+      const steps = Math.max(14, Math.round(28 * quality));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const m = 1 - t;
+        pts.push({
+          x: offsetX + m * m * p.x0 + 2 * m * t * p.cx + t * t * p.x1,
+          y: offsetY + m * m * p.y0 + 2 * m * t * p.cy + t * t * p.y1
+        });
+      }
+    } else if (p.type === 'sin') {
+      const steps = Math.max(18, Math.round(36 * quality));
+      for (let i = 0; i <= steps; i++) {
+        const x = p.x0 + (p.x1 - p.x0) * (i / steps);
+        const y = p.y0 + p.amp * Math.sin(p.freq * (x - p.x0) + p.phase);
+        pts.push({ x: offsetX + x, y: offsetY + y });
+      }
+    }
+    return pts;
+  }
+
+  function formatEquation(p, ox, oy) {
+    if (p.type === 'line') {
+      const x1 = p.x1 + ox, y1 = p.y1 + oy;
+      const x2 = p.x2 + ox, y2 = p.y2 + oy;
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      if (Math.abs(dx) < 1e-4) {
+        return { tag: '直线', text: `x = ${fmt(x1)},  y ∈ [${fmt(Math.min(y1, y2))}, ${fmt(Math.max(y1, y2))}]` };
+      }
+      const k = dy / dx;
+      const b = y1 - k * x1;
+      const xa = Math.min(x1, x2), xb = Math.max(x1, x2);
+      if (Math.abs(k) < 1e-4) {
+        return { tag: '直线', text: `y = ${fmt(b)},  x ∈ [${fmt(xa)}, ${fmt(xb)}]` };
+      }
+      const sign = b >= 0 ? '+' : '-';
+      const bPart = Math.abs(b) < 1e-4 ? '' : ` ${sign} ${fmt(Math.abs(b))}`;
+      return { tag: '直线', text: `y = ${fmt(k)}x${bPart},  x ∈ [${fmt(xa)}, ${fmt(xb)}]` };
+    }
+    if (p.type === 'arc') {
+      const cx = p.cx + ox, cy = p.cy + oy;
+      const tMin = Math.min(p.t0, p.t1), tMax = Math.max(p.t0, p.t1);
+      const tag = Math.abs(p.rx - p.ry) < 0.08 ? '圆弧' : '椭圆';
+      return {
+        tag,
+        text: `x = ${fmt(cx)} + ${fmt(p.rx)}cos(t), y = ${fmt(cy)} + ${fmt(p.ry)}sin(t), t ∈ [${fmt(tMin)}, ${fmt(tMax)}]`
+      };
+    }
+    if (p.type === 'quad') {
+      const x0 = p.x0 + ox, y0 = p.y0 + oy;
+      const cx = p.cx + ox, cy = p.cy + oy;
+      const x1 = p.x1 + ox, y1 = p.y1 + oy;
+      return {
+        tag: '二次曲线',
+        text: `B(t) = (1-t)²(${fmt(x0)},${fmt(y0)}) + 2t(1-t)(${fmt(cx)},${fmt(cy)}) + t²(${fmt(x1)},${fmt(y1)}), t ∈ [0, 1]`
+      };
+    }
+    if (p.type === 'sin') {
+      const x0 = p.x0 + ox, x1 = p.x1 + ox, y0 = p.y0 + oy;
+      const ph = p.phase === 0 ? '' : (p.phase > 0 ? ` + ${fmt(p.phase)}` : ` - ${fmt(Math.abs(p.phase))}`);
+      return {
+        tag: '正弦',
+        text: `y = ${fmt(y0)} + ${fmt(p.amp)}sin(${fmt(p.freq)}(x - ${fmt(x0)})${ph}), x ∈ [${fmt(Math.min(x0, x1))}, ${fmt(Math.max(x0, x1))}]`
+      };
+    }
+    return { tag: '曲线', text: '' };
+  }
+
+  /* =========================================================
+   * 四、状态管理与排版计算
+   * ========================================================= */
+  /* =========================================================
+   * 液态玻璃（Liquid Glass）折射引擎
+   * 思路参照 rdev/liquid-glass-react：用圆角矩形 SDF 生成位移贴图（R=横向δx，G=纵向δy），
+   * 交给 SVG <filter> 的 feImage + feDisplacementMap，再挂到 backdrop-filter: url(#id) 上。
+   * 效果：玻璃边缘一圈「倒角」把背后的网格/字母/色团弯折折射，R/G/B 三通道位移比例略不同 → 边缘色散；
+   * 中间保持干净的毛玻璃模糊。不支持的浏览器（非 Chromium）自动退回普通毛玻璃。
+   * ========================================================= */
+  const lgDefs = document.getElementById('lgDefs').firstElementChild;
+  const lgOK = typeof CSS !== 'undefined' && CSS.supports &&
+    (CSS.supports('backdrop-filter', 'url(#lgFilterTop)') || CSS.supports('-webkit-backdrop-filter', 'url(#lgFilterTop)'));
+  if (lgOK) document.body.classList.add('lg-ok');
+
+  function lgDisplacementMap(w, h, radius, bevel) {
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const g = cv.getContext('2d');
+    const img = g.createImageData(w, h);
+    const d = img.data;
+    const cx = w / 2, cy = h / 2;
+    const rr = Math.max(1, Math.min(radius, w / 2, h / 2));
+    const hx = w / 2 - rr, hy = h / 2 - rr;
+    const sdf = (X, Y) => {
+      const qx = Math.abs(X - cx) - hx;
+      const qy = Math.abs(Y - cy) - hy;
+      return Math.min(Math.max(qx, qy), 0) + Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) - rr;
+    };
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dist = sdf(x, y);
+        let nx = 0, ny = 0;
+        if (dist > -bevel) {
+          const t = Math.max(0, Math.min(1, -dist / bevel));
+          const mag = Math.pow(1 - t, 1.7) * 0.5;
+          if (mag > 0.001) {
+            nx = sdf(x + 1, y) - sdf(x - 1, y);
+            ny = sdf(x, y + 1) - sdf(x, y - 1);
+            const nl = Math.hypot(nx, ny) || 1;
+            nx = (nx / nl) * mag;
+            ny = (ny / nl) * mag;
+          }
+        }
+        const i = (y * w + x) * 4;
+        d[i] = Math.round((nx + 0.5) * 255);
+        d[i + 1] = Math.round((ny + 0.5) * 255);
+        d[i + 2] = 128;
+        d[i + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return cv.toDataURL('image/png');
+  }
+
+  function lgBuildFilter(id, el, opts) {
+    const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight);
+    if (w < 8 || h < 8) return;
+    const key = id + ':' + w + 'x' + h;
+    if (el.dataset.lgKey === key) return;
+    el.dataset.lgKey = key;
+    const radius = Math.min(opts.radius || parseFloat(getComputedStyle(el).borderTopLeftRadius) || 24, w / 2, h / 2);
+    const bevel = Math.max(6, Math.min(opts.bevel || 20, Math.min(w, h) * 0.42));
+    const scale = opts.scale || 22;
+    const chroma = opts.chroma == null ? 0.14 : opts.chroma;
+    const map = lgDisplacementMap(w, h, radius, bevel);
+    const sR = scale;
+    const sG = scale * (1 - chroma * 0.5);
+    const sB = scale * (1 - chroma);
+    const old = document.getElementById(id);
+    if (old) old.remove();
+    const NS = 'http://www.w3.org/2000/svg';
+    const f = document.createElementNS(NS, 'filter');
+    f.setAttribute('id', id);
+    f.setAttribute('x', '0'); f.setAttribute('y', '0');
+    f.setAttribute('width', '100%'); f.setAttribute('height', '100%');
+    f.setAttribute('color-interpolation-filters', 'sRGB');
+    const matR = '1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0';
+    const matG = '0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0';
+    const matB = '0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0';
+    f.innerHTML =
+      `<feImage href="${map}" x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="MAP"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="MAP" scale="${sR.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="DR"/>` +
+      `<feColorMatrix in="DR" type="matrix" values="${matR}" result="CR"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="MAP" scale="${sG.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="DG"/>` +
+      `<feColorMatrix in="DG" type="matrix" values="${matG}" result="CG"/>` +
+      `<feDisplacementMap in="SourceGraphic" in2="MAP" scale="${sB.toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="DB"/>` +
+      `<feColorMatrix in="DB" type="matrix" values="${matB}" result="CB"/>` +
+      `<feBlend in="CG" in2="CB" mode="screen" result="GB"/>` +
+      `<feBlend in="CR" in2="GB" mode="screen"/>`;
+    lgDefs.appendChild(f);
+  }
+
+  const LG_TARGETS = [
+    { id: 'lgFilterTop', sel: '.topbar', opts: { bevel: 24, scale: 34, chroma: 0.16 } },
+    { id: 'lgFilterPanel', sel: '.eq-panel', opts: { bevel: 20, scale: 26, chroma: 0.14 } },
+    { id: 'lgFilterModal', sel: '.modal', opts: { bevel: 24, scale: 28, chroma: 0.16 } }
+  ];
+  let lgRaf = 0;
+  function lgRefresh() {
+    if (!lgOK) return;
+    for (const t of LG_TARGETS) {
+      const el = document.querySelector(t.sel);
+      if (!el || el.offsetParent === null) continue;
+      lgBuildFilter(t.id, el, t.opts);
+    }
+  }
+  function scheduleLgRefresh() {
+    if (!lgOK || lgRaf) return;
+    lgRaf = requestAnimationFrame(() => { lgRaf = 0; lgRefresh(); });
+  }
+
+  const canvas = document.getElementById('plot');
+  const ctx = canvas.getContext('2d');
+  const textInput = document.getElementById('textInput');
+  const charCount = document.getElementById('charCount');
+  const btnGrid = document.getElementById('btnGrid');
+  const btnPoints = document.getElementById('btnPoints');
+  const btnEq = document.getElementById('btnEq');
+  const btnImport = document.getElementById('btnImport');
+  const btnZoomIn = document.getElementById('btnZoomIn');
+  const btnZoomOut = document.getElementById('btnZoomOut');
+  const btnZoomReset = document.getElementById('btnZoomReset');
+  const btnReplay = document.getElementById('btnReplay');
+  const btnMoveUp = document.getElementById('btnMoveUp');
+  const btnMoveDown = document.getElementById('btnMoveDown');
+  const btnMoveLeft = document.getElementById('btnMoveLeft');
+  const btnMoveRight = document.getElementById('btnMoveRight');
+  const btnMoveAll = document.getElementById('btnMoveAll');
+  const btnMoveReset = document.getElementById('btnMoveReset');
+  const btnUndo = document.getElementById('btnUndo');
+  const btnRedo = document.getElementById('btnRedo');
+  const toast = document.getElementById('toast');
+  const eqPanel = document.getElementById('eqPanel');
+  const eqTitle = document.getElementById('eqTitle');
+  const eqMeta = document.getElementById('eqMeta');
+  const eqList = document.getElementById('eqList');
+  const eqHandle = document.getElementById('eqHandle');
+  const eqHandleText = document.getElementById('eqHandleText');
+  const eqChevron = document.getElementById('eqChevron');
+  const hint = document.getElementById('hint');
+
+  const importModal = document.getElementById('importModal');
+  const funcTextarea = document.getElementById('funcTextarea');
+  const importStatus = document.getElementById('importStatus');
+  const btnCloseModal = document.getElementById('btnCloseModal');
+  const btnCancelModal = document.getElementById('btnCancelModal');
+  const btnPasteClip = document.getElementById('btnPasteClip');
+  const btnSampleWave = document.getElementById('btnSampleWave');
+  const btnSampleHeart = document.getElementById('btnSampleHeart');
+  const btnClearText = document.getElementById('btnClearText');
+  const btnClearFuncs = document.getElementById('btnClearFuncs');
+  const btnApplyFuncs = document.getElementById('btnApplyFuncs');
+
+  const state = {
+    text: '',
+    showGrid: true,
+    showPoints: true,
+    showEq: true,
+    panelOpen: false,   // 底部方程面板是否展开（默认收起，选中字母/点小把手时展开）
+    zoom: 1,
+    panX: 0,
+    panY: 0,
+    charOffsets: [],   // 每个字符独立的偏移 { dx, dy }（单位：格，正 x 向右、正 y 向上）
+    groupOffset: { dx: 0, dy: 0 },   // 整串字母的公共偏移（「整串」模式下拖动/方向键改这里）
+    moveAll: false,    // 是否处于「整串」模式
+    glyphItems: [],
+    customFuncs: [],
+    bounds: { minX: -6, maxX: 6, minY: -3, maxY: 3 },
+    view: { w: 1, h: 1, dpr: 1, baseUnitPx: 40, unitPx: 40, originX: 0, originY: 0 },
+    selectedIdx: -1,
+    hoveredIdx: -1,
+    animProgress: 0,
+    animStart: 0,
+    animDuration: 900,
+    rafId: 0
+  };
+
+  function sanitizeText(raw) {
+    return (raw || '').replace(/[^A-Za-z0-9 ]/g, '').slice(0, MAX_CHARS);
+  }
+
+  function updateCharCount() {
+    const len = state.text.length;
+    charCount.textContent = `${len}/${MAX_CHARS}`;
+    charCount.classList.toggle('near-limit', len >= MAX_CHARS - 10);
+  }
+
+  function updateImportBadge() {
+    const n = state.customFuncs.length;
+    btnImport.textContent = n > 0 ? `导入(${n})` : '导入函数';
+    btnImport.classList.toggle('has-items', n > 0);
+  }
+
+  function updateZoomReadout() {
+    btnZoomReset.textContent = `${Math.round(state.zoom * 100)}%`;
+  }
+
+  /* ---------- 字符独立偏移（上下左右移动） + 导入函数偏移 ---------- */
+  const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.abs(v));
+  const OFFSET_LIMIT = 999;   // 字母/整串/曲线的偏移上限（格），基本等于不限制
+
+  function selectedOffset() {
+    const idx = state.selectedIdx;
+    if (idx < 0 || !state.charOffsets[idx]) return null;
+    return state.charOffsets[idx];
+  }
+
+  function currentScopeOffset() {
+    if (state.moveAll) return state.groupOffset;
+    return selectedOffset();
+  }
+
+  function updateOffsetReadout() {
+    const off = currentScopeOffset();
+    const dx = off ? off.dx : 0;
+    const dy = off ? off.dy : 0;
+    const zero = Math.abs(dx) < 0.005 && Math.abs(dy) < 0.005;
+    if (zero) {
+      btnMoveReset.textContent = '0,0';
+    } else {
+      const sx = Math.abs(dx) < 0.005 ? '0' : signed(dx);
+      const sy = Math.abs(dy) < 0.005 ? '0' : signed(dy);
+      btnMoveReset.textContent = `${sx},${sy}`;
+    }
+    btnMoveReset.classList.toggle('shifted', !zero);
+  }
+
+  let toastTimer = 0;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 1300);
+  }
+
+  function setCharOffset(idx, dx, dy, quiet) {
+    const off = state.charOffsets[idx];
+    if (!off) return false;
+    const nx = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.round(dx * 100) / 100));
+    const ny = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.round(dy * 100) / 100));
+    if (nx === off.dx && ny === off.dy) return false;
+    off.dx = nx;
+    off.dy = ny;
+    layoutString(state.text, { skipPanel: quiet });
+    computeTransform();
+    updateOffsetReadout();
+    scheduleRender();
+    if (!quiet) {
+      const item = state.glyphItems[idx];
+      const label = item && item.ch !== ' ' ? `字符 "${item.ch}"` : `第 ${idx + 1} 位`;
+      showToast(`${label} 偏移 x ${signed(nx)}，y ${signed(ny)}`);
+    }
+    return true;
+  }
+
+  function setGroupOffset(dx, dy, quiet) {
+    const g = state.groupOffset;
+    const nx = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.round(dx * 100) / 100));
+    const ny = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.round(dy * 100) / 100));
+    if (nx === g.dx && ny === g.dy) return false;
+    g.dx = nx;
+    g.dy = ny;
+    layoutString(state.text, { skipPanel: quiet });
+    computeTransform();
+    updateOffsetReadout();
+    scheduleRender();
+    if (!quiet) showToast(`整串字母 偏移 x ${signed(nx)}，y ${signed(ny)}`);
+    return true;
+  }
+
+  function stepSelected(dx, dy) {
+    if (state.moveAll) {
+      setGroupOffset(state.groupOffset.dx + dx, state.groupOffset.dy + dy);
+      return;
+    }
+    const off = selectedOffset();
+    if (!off) {
+      showToast('先点选一个字母，再移动（或点「整串」整串一起动）');
+      return;
+    }
+    setCharOffset(state.selectedIdx, off.dx + dx, off.dy + dy);
+  }
+
+  function setFuncOffset(i, dx, dy, quiet) {
+    const f = state.customFuncs[i];
+    if (!f) return false;
+    const nx = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.round(dx * 100) / 100));
+    const ny = Math.max(-OFFSET_LIMIT, Math.min(OFFSET_LIMIT, Math.round(dy * 100) / 100));
+    const oldx = f.dx || 0;
+    const oldy = f.dy || 0;
+    if (nx === oldx && ny === oldy) return false;
+    f.dx = nx;
+    f.dy = ny;
+    layoutString(state.text, { skipPanel: quiet });
+    computeTransform();
+    scheduleRender();
+    if (!quiet) {
+      showToast(`导入函数 #${i + 1} 偏移 x ${signed(nx)}，y ${signed(ny)}`);
+    }
+    return true;
+  }
+
+  /* ---------- 撤回 / 撤回撤回（重做） ---------- */
+  const undoStack = [];
+  const redoStack = [];
+  const HISTORY_LIMIT = 60;
+  let lastTextPush = 0;
+
+  function snapshotDoc() {
+    return {
+      text: state.text,
+      charOffsets: state.charOffsets.map((o) => ({ dx: o.dx, dy: o.dy })),
+      groupOffset: { dx: state.groupOffset.dx, dy: state.groupOffset.dy },
+      customFuncs: state.customFuncs.map((f) => Object.assign({}, f)),
+      selectedIdx: state.selectedIdx
+    };
+  }
+
+  function docsEqual(a, b) {
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  function updateHistoryButtons() {
+    btnUndo.disabled = undoStack.length === 0;
+    btnRedo.disabled = redoStack.length === 0;
+  }
+
+  function pushUndo(snap, kind) {
+    if (!snap) return;
+    const now = Date.now();
+    // 连续打字合并成一步：900ms 内的连续输入只保留最开始那份快照
+    if (kind === 'text' && undoStack.length > 0 && undoStack[undoStack.length - 1].kind === 'text' && now - lastTextPush < 900) {
+      lastTextPush = now;
+    } else {
+      undoStack.push({ kind: kind || 'edit', snap, time: now });
+      if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
+      if (kind === 'text') lastTextPush = now;
+    }
+    redoStack.length = 0;
+    updateHistoryButtons();
+  }
+
+  function applyDoc(doc) {
+    state.text = doc.text;
+    state.charOffsets = doc.charOffsets.map((o) => ({ dx: o.dx, dy: o.dy }));
+    state.groupOffset = { dx: doc.groupOffset.dx, dy: doc.groupOffset.dy };
+    state.customFuncs = doc.customFuncs.map((f) => Object.assign({}, f));
+    if (textInput.value !== doc.text) textInput.value = doc.text;
+    state.hoveredIdx = -1;
+    state.selectedIdx = (doc.selectedIdx >= 0 && doc.selectedIdx < doc.text.length) ? doc.selectedIdx : -1;
+    glyphDrag = null;
+    funcDrag = null;
+    updateImportBadge();
+    updateCharCount();
+    layoutString(state.text);
+    computeTransform();
+    updateOffsetReadout();
+    scheduleRender();
+  }
+
+  function undo() {
+    if (undoStack.length === 0) {
+      showToast('没有可撤回的操作');
+      return;
+    }
+    const entry = undoStack.pop();
+    redoStack.push({ kind: entry.kind, snap: snapshotDoc(), time: Date.now() });
+    applyDoc(entry.snap);
+    updateHistoryButtons();
+    showToast('已撤回上一步（再点 ↷ 可恢复）');
+  }
+
+  function redo() {
+    if (redoStack.length === 0) {
+      showToast('没有可重做的操作');
+      return;
+    }
+    const entry = redoStack.pop();
+    undoStack.push({ kind: entry.kind, snap: snapshotDoc(), time: Date.now() });
+    applyDoc(entry.snap);
+    updateHistoryButtons();
+    showToast('已撤回撤回（恢复到下一步）');
+  }
+
+  function computeCustomBounds() {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const f of state.customFuncs) {
+      const ox = 0;   // 边界按基准曲线算：拖动曲线不触发自动缩放，视图保持稳定
+      const oy = 0;
+      if (f.kind === 'parametric') {
+        const steps = 120;
+        for (let i = 0; i <= steps; i++) {
+          const t = f.tMin + (f.tMax - f.tMin) * (i / steps);
+          const x = f.fx({ t, x: 0 }) + ox;
+          const y = f.fy({ t, x: 0 }) + oy;
+          if (Number.isFinite(x) && Number.isFinite(y) && Math.abs(x) < 1e4 && Math.abs(y) < 1e4) {
+            if (x < minX) minX = x; if (x > maxX) maxX = x;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      } else if (f.kind === 'explicit' && f.xMin !== null && f.xMax !== null) {
+        const steps = 100;
+        for (let i = 0; i <= steps; i++) {
+          const x = f.xMin + (f.xMax - f.xMin) * (i / steps);
+          const y = f.fy({ x, t: 0 }) + oy;
+          if (Number.isFinite(y) && Math.abs(y) < 1e3) {
+            if (x + ox < minX) minX = x + ox; if (x + ox > maxX) maxX = x + ox;
+            if (y < minY) minY = y; if (y > maxY) maxY = y;
+          }
+        }
+      } else if (f.kind === 'vertical') {
+        if (f.xVal + ox < minX) minX = f.xVal + ox;
+        if (f.xVal + ox > maxX) maxX = f.xVal + ox;
+        if (f.yMin !== null && f.yMin + oy < minY) minY = f.yMin + oy;
+        if (f.yMax !== null && f.yMax + oy > maxY) maxY = f.yMax + oy;
+      }
+    }
+    if (!isFinite(minX)) return null;
+    return { minX, maxX, minY, maxY };
+  }
+
+  function layoutString(str, opts) {
+    const chars = str.split('');
+    const items = [];
+    const quality = chars.length > 60 ? 0.55 : (chars.length > 28 ? 0.72 : 1);
+
+    let totalW = 0;
+    for (let i = 0; i < chars.length; i++) {
+      const def = GLYPHS[chars[i]] || GLYPHS[' '];
+      totalW += def.w;
+      if (i < chars.length - 1) totalW += CHAR_GAP;
+    }
+
+    let cursorX = -totalW / 2;
+    const baseY = -CHAR_HEIGHT / 2;
+    // 每个字符一个独立偏移；字符数变化时补 0 或截断（输入框 onChange 里会保留未改动前缀的偏移）
+    while (state.charOffsets.length < chars.length) state.charOffsets.push({ dx: 0, dy: 0 });
+    if (state.charOffsets.length > chars.length) state.charOffsets.length = chars.length;
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+
+    for (let i = 0; i < chars.length; i++) {
+      const ch = chars[i];
+      const def = GLYPHS[ch] || GLYPHS[' '];
+      const co = state.charOffsets[i];
+      const off = { dx: co.dx + state.groupOffset.dx, dy: co.dy + state.groupOffset.dy };
+      let cMinY = baseY + off.dy, cMaxY = baseY + off.dy + CHAR_HEIGHT;
+      const prims = def.prims.map((p) => {
+        const rawPts = samplePrimitive(p, cursorX, baseY, quality);
+        // 视图边界只按未偏移的基准字形计算：拖动字母 / 曲线不会改变自动缩放，画面保持稳定
+        for (const pt of rawPts) {
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        }
+        const pts = (off.dx === 0 && off.dy === 0)
+          ? rawPts
+          : rawPts.map((q) => ({ x: q.x + off.dx, y: q.y + off.dy }));
+        for (const pt of pts) {
+          if (pt.y < cMinY) cMinY = pt.y;
+          if (pt.y > cMaxY) cMaxY = pt.y;
+        }
+        return { raw: p, pts };
+      });
+      items.push({
+        idx: i,
+        ch,
+        ox: cursorX + off.dx,
+        oy: baseY + off.dy,
+        w: def.w,
+        h: CHAR_HEIGHT,
+        box: { x1: cursorX + off.dx - 0.12, y1: cMinY - 0.18, x2: cursorX + off.dx + def.w + 0.12, y2: cMaxY + 0.18 },
+        prims
+      });
+      cursorX += def.w + CHAR_GAP;
+    }
+
+    if (!isFinite(minX)) {
+      const cb = computeCustomBounds();
+      if (cb) {
+        minX = cb.minX; maxX = cb.maxX; minY = cb.minY; maxY = cb.maxY;
+      } else {
+        minX = -5; maxX = 5; minY = -2; maxY = 2;
+      }
+    }
+    state.glyphItems = items;
+    state.bounds = { minX, maxX, minY, maxY };
+    state.animDuration = Math.min(1400, 750 + chars.length * 10);
+
+    if (state.selectedIdx >= items.length || (state.selectedIdx >= 0 && items[state.selectedIdx].ch === ' ')) {
+      state.selectedIdx = -1;
+    }
+    updateCharCount();
+    if (!opts || !opts.skipPanel) updateEquationPanel();
+    updateOffsetReadout();
+  }
+
+  /* =========================================================
+   * 五、视图变换与坐标映射（等比例 x/y 轴 + 缩放平移）
+   * ========================================================= */
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.max(1, Math.floor(rect.width));
+    const h = Math.max(1, Math.floor(rect.height));
+
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+
+    state.view.w = w;
+    state.view.h = h;
+    state.view.dpr = dpr;
+    computeTransform();
+    scheduleRender();
+  }
+
+  function computeTransform() {
+    const { w, h } = state.view;
+    const { minX, maxX, minY, maxY } = state.bounds;
+    const spanX = Math.max(12, (maxX - minX) + 2.4);
+    const spanY = Math.max(10, (maxY - minY) + 2.6);
+    const padX = w * 0.88;
+    const padY = h * 0.82;
+    const baseUnitPx = Math.max(2, Math.min(padX / spanX, padY / spanY));
+    state.view.baseUnitPx = baseUnitPx;
+    state.view.unitPx = Math.max(1.5, baseUnitPx * state.zoom);
+    state.view.originX = w / 2 + state.panX;
+    state.view.originY = h / 2 + state.panY;
+  }
+
+  function zoomAt(factor, screenX, screenY) {
+    const prevZoom = state.zoom;
+    const nextZoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, prevZoom * factor));
+    if (Math.abs(nextZoom - prevZoom) < 1e-4) return;
+    const wx = toWX(screenX);
+    const wy = toWY(screenY);
+    state.zoom = nextZoom;
+    computeTransform();
+    state.panX += screenX - toSX(wx);
+    state.panY += screenY - toSY(wy);
+    computeTransform();
+    updateZoomReadout();
+    scheduleRender();
+  }
+
+  function resetView() {
+    state.zoom = 1;
+    state.panX = 0;
+    state.panY = 0;
+    computeTransform();
+    updateZoomReadout();
+    scheduleRender();
+  }
+
+  const toSX = (wx) => state.view.originX + wx * state.view.unitPx;
+  const toSY = (wy) => state.view.originY - wy * state.view.unitPx;
+  const toWX = (sx) => (sx - state.view.originX) / state.view.unitPx;
+  const toWY = (sy) => (state.view.originY - sy) / state.view.unitPx;
+
+  /* =========================================================
+   * 六、绘图逻辑：网格、坐标系、导入函数、字符与动画
+   * ========================================================= */
+  function chooseTickStep(unitPx) {
+    const minPx = 42;
+    const candidates = [0.5, 1, 2, 5, 10, 20, 50, 100];
+    for (const c of candidates) {
+      if (c * unitPx >= minPx) return c;
+    }
+    return 100;
+  }
+
+  function drawAxesAndGrid() {
+    const { w, h, unitPx } = state.view;
+    const wxMin = toWX(0);
+    const wxMax = toWX(w);
+    const wyMin = toWY(h);
+    const wyMax = toWY(0);
+
+    const major = chooseTickStep(unitPx);
+    const minor = major === 0.5 ? 0.25 : major / 2;
+
+    if (state.showGrid) {
+      ctx.save();
+      ctx.lineWidth = 1;
+      if (minor * unitPx >= 12) {
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+        ctx.beginPath();
+        for (let x = Math.ceil(wxMin / minor) * minor; x <= wxMax; x += minor) {
+          const sx = Math.round(toSX(x)) + 0.5;
+          ctx.moveTo(sx, 0);
+          ctx.lineTo(sx, h);
+        }
+        for (let y = Math.ceil(wyMin / minor) * minor; y <= wyMax; y += minor) {
+          const sy = Math.round(toSY(y)) + 0.5;
+          ctx.moveTo(0, sy);
+          ctx.lineTo(w, sy);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.17)';
+      ctx.beginPath();
+      for (let x = Math.ceil(wxMin / major) * major; x <= wxMax; x += major) {
+        const sx = Math.round(toSX(x)) + 0.5;
+        ctx.moveTo(sx, 0);
+        ctx.lineTo(sx, h);
+      }
+      for (let y = Math.ceil(wyMin / major) * major; y <= wyMax; y += major) {
+        const sy = Math.round(toSY(y)) + 0.5;
+        ctx.moveTo(0, sy);
+        ctx.lineTo(w, sy);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const ox = toSX(0);
+    const oy = toSY(0);
+    const axisX = Math.max(24, Math.min(w - 20, ox));
+    const axisY = Math.max(20, Math.min(h - 20, oy));
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.62)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(6, axisY);
+    ctx.lineTo(w - 8, axisY);
+    ctx.moveTo(axisX, h - 6);
+    ctx.lineTo(axisX, 8);
+    ctx.stroke();
+
+    ctx.fillStyle = 'rgba(203, 213, 225, 0.78)';
+    ctx.beginPath();
+    ctx.moveTo(w - 5, axisY);
+    ctx.lineTo(w - 14, axisY - 4.5);
+    ctx.lineTo(w - 14, axisY + 4.5);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(axisX, 5);
+    ctx.lineTo(axisX - 4.5, 14);
+    ctx.lineTo(axisX + 4.5, 14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.85)';
+    ctx.strokeStyle = 'rgba(203, 213, 225, 0.5)';
+    ctx.lineWidth = 1;
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (let x = Math.ceil(wxMin / major) * major; x <= wxMax; x += major) {
+      if (Math.abs(x) < 1e-6) continue;
+      const sx = toSX(x);
+      if (sx < 18 || sx > w - 26) continue;
+      ctx.beginPath();
+      ctx.moveTo(sx, axisY - 3);
+      ctx.lineTo(sx, axisY + 3);
+      ctx.stroke();
+      ctx.fillText(String(Number(x.toFixed(1))), sx, Math.min(h - 15, axisY + 6));
+    }
+
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let y = Math.ceil(wyMin / major) * major; y <= wyMax; y += major) {
+      if (Math.abs(y) < 1e-6) continue;
+      const sy = toSY(y);
+      if (sy < 22 || sy > h - 18) continue;
+      ctx.beginPath();
+      ctx.moveTo(axisX - 3, sy);
+      ctx.lineTo(axisX + 3, sy);
+      ctx.stroke();
+      ctx.fillText(String(Number(y.toFixed(1))), Math.max(22, axisX - 7), sy);
+    }
+
+    ctx.fillStyle = 'rgba(226, 232, 240, 0.9)';
+    ctx.font = 'italic 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+    if (ox >= 16 && ox <= w - 16 && oy >= 16 && oy <= h - 16) {
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillText('O', ox - 6, oy + 5);
+    }
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'bottom';
+    ctx.fillText('x', w - 10, axisY - 7);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText('y', axisX + 8, 8);
+    ctx.restore();
+  }
+
+  function drawCustomFunctions() {
+    if (state.customFuncs.length === 0) return;
+    const { w, h, unitPx } = state.view;
+    const wxMin = toWX(0);
+    const wxMax = toWX(w);
+    const wyMin = toWY(h);
+    const wyMax = toWY(0);
+    const jumpLimit = h * 0.9;
+
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = Math.max(1.8, Math.min(2.8, unitPx * 0.065));
+
+    for (const f of state.customFuncs) {
+      const ox = f.dx || 0;
+      const oy = f.dy || 0;
+      ctx.strokeStyle = f.color;
+      ctx.shadowColor = f.color;
+      ctx.shadowBlur = 6;
+      ctx.beginPath();
+
+      if (f.kind === 'vertical') {
+        const sx = toSX(f.xVal + ox);
+        const y0 = (f.yMin !== null ? f.yMin : wyMin) + oy;
+        const y1 = (f.yMax !== null ? f.yMax : wyMax) + oy;
+        ctx.moveTo(sx, toSY(y0));
+        ctx.lineTo(sx, toSY(y1));
+        ctx.stroke();
+        continue;
+      }
+
+      if (f.kind === 'explicit') {
+        const xStart = f.xMin !== null ? Math.max(wxMin - ox, f.xMin) : wxMin - ox;
+        const xEnd = f.xMax !== null ? Math.min(wxMax - ox, f.xMax) : wxMax - ox;
+        if (xEnd < xStart) continue;
+        const steps = Math.max(120, Math.min(640, Math.round(w * 0.9)));
+        let drawing = false;
+        let prevSy = 0;
+        for (let i = 0; i <= steps; i++) {
+          const x = xStart + (xEnd - xStart) * (i / steps);
+          const y = f.fy({ x, t: 0 });
+          if (!Number.isFinite(y)) { drawing = false; continue; }
+          const sx = toSX(x + ox);
+          const sy = toSY(y + oy);
+          if (!drawing || Math.abs(sy - prevSy) > jumpLimit) {
+            ctx.moveTo(sx, sy);
+            drawing = true;
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+          prevSy = sy;
+        }
+        ctx.stroke();
+        continue;
+      }
+
+      if (f.kind === 'parametric') {
+        const span = Math.abs(f.tMax - f.tMin);
+        const steps = Math.max(160, Math.min(640, Math.round(span * 55)));
+        let drawing = false;
+        let prevSx = 0, prevSy = 0;
+        for (let i = 0; i <= steps; i++) {
+          const t = f.tMin + (f.tMax - f.tMin) * (i / steps);
+          const x = f.fx({ t, x: 0 });
+          const y = f.fy({ t, x: 0 });
+          if (!Number.isFinite(x) || !Number.isFinite(y)) { drawing = false; continue; }
+          const sx = toSX(x + ox);
+          const sy = toSY(y + oy);
+          if (!drawing || Math.hypot(sx - prevSx, sy - prevSy) > jumpLimit) {
+            ctx.moveTo(sx, sy);
+            drawing = true;
+          } else {
+            ctx.lineTo(sx, sy);
+          }
+          prevSx = sx;
+          prevSy = sy;
+        }
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawActiveBox(item, isSelected) {
+    const x1 = toSX(item.box.x1);
+    const y1 = toSY(item.box.y2);
+    const bw = toSX(item.box.x2) - x1;
+    const bh = toSY(item.box.y1) - y1;
+    ctx.save();
+    ctx.fillStyle = isSelected ? 'rgba(251, 191, 36, 0.08)' : 'rgba(56, 189, 248, 0.07)';
+    ctx.strokeStyle = isSelected ? 'rgba(251, 191, 36, 0.55)' : 'rgba(56, 189, 248, 0.45)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.fillRect(x1, y1, bw, bh);
+    ctx.strokeRect(x1, y1, bw, bh);
+    ctx.restore();
+
+    // 选中字符后在上方画一个「↔↕ 拖动」提示胶囊
+    if (isSelected) {
+      const label = '↔↕ 拖动';
+      ctx.save();
+      ctx.font = '600 11px system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
+      const tw = ctx.measureText(label).width;
+      const pw = tw + 18;
+      const ph = 22;
+      const px = Math.max(4, Math.min(state.view.w - pw - 4, x1 + bw / 2 - pw / 2));
+      const py = Math.max(4, y1 - ph - 7);
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(px, py, pw, ph, 11);
+      else ctx.rect(px, py, pw, ph);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(251, 191, 36, 0.85)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#fde68a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(label, px + pw / 2, py + ph / 2 + 0.5);
+      ctx.restore();
+    }
+  }
+
+  function drawGlyphs(now) {
+    const activeIdx = state.hoveredIdx >= 0 ? state.hoveredIdx : state.selectedIdx;
+    const { minX, maxX } = state.bounds;
+    const span = Math.max(0.5, maxX - minX);
+    const scanX = state.animProgress >= 1
+      ? Infinity
+      : minX - 0.15 + (span + 0.3) * state.animProgress;
+
+    if (activeIdx >= 0 && state.glyphItems[activeIdx] && state.glyphItems[activeIdx].ch !== ' ') {
+      drawActiveBox(state.glyphItems[activeIdx], state.hoveredIdx < 0 || state.hoveredIdx === state.selectedIdx);
+    }
+
+    if (isFinite(scanX) && state.glyphItems.some((it) => it.prims.length > 0)) {
+      const sx = toSX(scanX);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 5]);
+      ctx.beginPath();
+      ctx.moveTo(sx, 0);
+      ctx.lineTo(sx, state.view.h);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    const baseWidth = Math.max(1.25, Math.min(4.0, state.view.unitPx * 0.088));
+    const useGlow = state.glyphItems.length <= 45;
+    const viewW = state.view.w;
+
+    for (const item of state.glyphItems) {
+      if (item.prims.length === 0) continue;
+      if (toSX(item.box.x2) < -20 || toSX(item.box.x1) > viewW + 20) continue;
+
+      const isHighlighted = item.idx === activeIdx;
+      const strokeColor = isHighlighted ? '#fbbf24' : '#38bdf8';
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = strokeColor;
+      ctx.lineWidth = isHighlighted ? baseWidth * 1.18 : baseWidth;
+      if (useGlow || isHighlighted) {
+        ctx.shadowColor = isHighlighted ? 'rgba(251, 191, 36, 0.42)' : 'rgba(56, 189, 248, 0.36)';
+        ctx.shadowBlur = isHighlighted ? 11 : 7;
+      }
+
+      const endpoints = [];
+
+      for (const prim of item.prims) {
+        const pts = prim.pts;
+        if (pts.length < 2) continue;
+
+        ctx.beginPath();
+        let drawing = false;
+        let lastVisible = null;
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          if (p.x <= scanX) {
+            const sx = toSX(p.x);
+            const sy = toSY(p.y);
+            if (!drawing) {
+              ctx.moveTo(sx, sy);
+              drawing = true;
+              endpoints.push(p);
+            } else {
+              ctx.lineTo(sx, sy);
+            }
+            lastVisible = p;
+          } else {
+            drawing = false;
+          }
+        }
+        ctx.stroke();
+
+        if (lastVisible && lastVisible === pts[pts.length - 1]) {
+          endpoints.push(lastVisible);
+        }
+      }
+
+      if (state.showPoints && state.view.unitPx >= 4.5) {
+        ctx.shadowBlur = 0;
+        const r = Math.max(1.5, Math.min(3.8, state.view.unitPx * 0.08));
+        ctx.fillStyle = isHighlighted ? '#fef3c7' : '#e0f2fe';
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 1.1;
+        for (const ep of endpoints) {
+          const sx = toSX(ep.x);
+          const sy = toSY(ep.y);
+          ctx.beginPath();
+          ctx.arc(sx, sy, r, 0, TAU);
+          ctx.fill();
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    if (now && state.animProgress < 1) {
+      const elapsed = now - state.animStart;
+      const t = Math.min(1, elapsed / state.animDuration);
+      state.animProgress = 1 - Math.pow(1 - t, 2.2);
+      state.rafId = requestAnimationFrame(renderFrame);
+    } else {
+      state.animProgress = 1;
+      state.rafId = 0;
+    }
+  }
+
+  // 画布背景的柔和极光色团：让液态玻璃边缘有颜色可折射（不抢网格与字母）
+  // 预渲染到离屏画布缓存，拖动时每帧只 blit 一次（软件渲染也流畅）
+  const auraCache = { key: '', canvas: null };
+  function getAuraLayer(w, h) {
+    const key = w + 'x' + h;
+    if (auraCache.key === key && auraCache.canvas) return auraCache.canvas;
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(w));
+    cv.height = Math.max(1, Math.round(h));
+    const g = cv.getContext('2d');
+    const orbs = [
+      [0.12, 0.20, 0.62, '56,189,248', 0.135],
+      [0.94, 0.36, 0.66, '168,85,247', 0.105],
+      [0.20, 0.86, 0.64, '52,211,153', 0.090],
+      [0.86, 0.92, 0.50, '244,114,182', 0.065]
+    ];
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < orbs.length; i++) {
+      const [fx, fy, fr, rgb, a] = orbs[i];
+      const gx = w * fx, gy = h * fy, gr = Math.max(w, h) * fr;
+      const og = g.createRadialGradient(gx, gy, 0, gx, gy, gr);
+      og.addColorStop(0, `rgba(${rgb},${a})`);
+      og.addColorStop(0.55, `rgba(${rgb},${a * 0.35})`);
+      og.addColorStop(1, `rgba(${rgb},0)`);
+      g.fillStyle = og;
+      g.fillRect(0, 0, w, h);
+    }
+    auraCache.key = key; auraCache.canvas = cv;
+    return cv;
+  }
+  function drawAura(w, h) {
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.drawImage(getAuraLayer(w, h), 0, 0, w, h);
+    ctx.restore();
+  }
+
+  function renderFrame(now) {
+    const { w, h, dpr } = state.view;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const grad = ctx.createRadialGradient(w * 0.5, h * 0.48, 20, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    grad.addColorStop(0, '#101830');
+    grad.addColorStop(1, '#090e1c');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, w, h);
+
+    drawAura(w, h);
+    drawAxesAndGrid();
+    drawCustomFunctions();
+    drawGlyphs(now);
+  }
+
+  function scheduleRender() {
+    if (state.rafId) return;
+    state.rafId = requestAnimationFrame(renderFrame);
+  }
+
+  function startDrawAnimation() {
+    if (state.rafId) {
+      cancelAnimationFrame(state.rafId);
+      state.rafId = 0;
+    }
+    state.animProgress = 0;
+    state.animStart = performance.now();
+    state.rafId = requestAnimationFrame(renderFrame);
+  }
+
+  /* =========================================================
+   * 七、交互、导入弹窗与方程面板
+   * ========================================================= */
+  function hitTestChar(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const wx = toWX(clientX - rect.left);
+    const wy = toWY(clientY - rect.top);
+    for (const item of state.glyphItems) {
+      if (item.ch === ' ') continue;
+      if (wx >= item.box.x1 && wx <= item.box.x2 && wy >= item.box.y1 && wy <= item.box.y2) {
+        return item.idx;
+      }
+    }
+    return -1;
+  }
+
+  // 判断屏幕坐标是否落在某条导入函数曲线附近（阈值 18px），返回最近的函数下标或 -1
+  function hitTestCustomFunc(clientX, clientY) {
+    if (state.customFuncs.length === 0) return -1;
+    const rect = canvas.getBoundingClientRect();
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const { w, h } = state.view;
+    const wxMin = toWX(0);
+    const wxMax = toWX(w);
+    const wyMin = toWY(h);
+    const wyMax = toWY(0);
+    const THRESH = 18;
+    let bestIdx = -1;
+    let bestDist = THRESH;
+
+    state.customFuncs.forEach((f, fi) => {
+      const ox = f.dx || 0;
+      const oy = f.dy || 0;
+      let d = Infinity;
+      const probe = (x, y) => {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        const dist = Math.hypot(toSX(x) - px, toSY(y) - py);
+        if (dist < d) d = dist;
+      };
+      if (f.kind === 'vertical') {
+        const y0 = (f.yMin !== null ? f.yMin : wyMin) + oy;
+        const y1 = (f.yMax !== null ? f.yMax : wyMax) + oy;
+        const x = f.xVal + ox;
+        for (let i = 0; i <= 32; i++) probe(x, y0 + (y1 - y0) * (i / 32));
+      } else if (f.kind === 'explicit') {
+        const xStart = f.xMin !== null ? Math.max(wxMin - ox, f.xMin) : wxMin - ox;
+        const xEnd = f.xMax !== null ? Math.min(wxMax - ox, f.xMax) : wxMax - ox;
+        if (xEnd >= xStart) {
+          for (let i = 0; i <= 160; i++) {
+            const x = xStart + (xEnd - xStart) * (i / 160);
+            probe(x + ox, f.fy({ x, t: 0 }) + oy);
+          }
+        }
+      } else if (f.kind === 'parametric') {
+        for (let i = 0; i <= 160; i++) {
+          const t = f.tMin + (f.tMax - f.tMin) * (i / 160);
+          probe(f.fx({ t, x: 0 }) + ox, f.fy({ t, x: 0 }) + oy);
+        }
+      }
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = fi;
+      }
+    });
+    return bestIdx;
+  }
+
+  function updateEqHandle() {
+    const idx = state.hoveredIdx >= 0 ? state.hoveredIdx : state.selectedIdx;
+    const item = state.glyphItems[idx];
+    if (state.panelOpen) {
+      eqHandleText.textContent = '方程面板';
+    } else if (item && item.ch !== ' ' && item.prims.length > 0) {
+      eqHandleText.textContent = `字符 "${item.ch}"（第 ${item.idx + 1} 位）· 点开看方程`;
+    } else if (state.customFuncs.length > 0) {
+      eqHandleText.textContent = `已导入 ${state.customFuncs.length} 条函数 · 点开看`;
+    } else {
+      eqHandleText.textContent = '方程面板 · 点这里展开';
+    }
+    eqChevron.textContent = state.panelOpen ? '收起 ▾' : '展开 ▴';
+    eqHandle.setAttribute('aria-expanded', state.panelOpen ? 'true' : 'false');
+  }
+
+  // 展开/收起底部方程面板（收起后画布自动变高，ResizeObserver 会重设画布分辨率）
+  function setPanelOpen(open) {
+    open = !!open;
+    const changed = state.panelOpen !== open;
+    state.panelOpen = open;
+    eqPanel.classList.toggle('collapsed', !open);
+    document.body.classList.toggle('eq-open', open);
+    updateEqHandle();
+    if (changed) requestAnimationFrame(() => { resizeCanvas(); scheduleLgRefresh(); });
+  }
+
+  eqHandle.addEventListener('click', () => {
+    setPanelOpen(!state.panelOpen);
+  });
+
+  function updateEquationPanel() {
+    renderEquationBody();
+    updateEqHandle();
+  }
+
+  function renderEquationBody() {
+    const idx = state.hoveredIdx >= 0 ? state.hoveredIdx : state.selectedIdx;
+    const item = state.glyphItems[idx];
+    eqList.innerHTML = '';
+
+    if (item && item.ch !== ' ' && item.prims.length > 0) {
+      eqTitle.textContent = `字符 "${item.ch}"（第 ${item.idx + 1} 位）`;
+      eqMeta.textContent = state.customFuncs.length > 0
+        ? `${item.prims.length} 段图元 · 已叠加 ${state.customFuncs.length} 条导入函数`
+        : `共 ${item.prims.length} 段图元 · x ∈ [${fmt(item.ox)}, ${fmt(item.ox + item.w)}]`;
+
+      item.prims.forEach((p, i) => {
+        const info = formatEquation(p.raw, item.ox, item.oy);
+        const li = document.createElement('li');
+        const tag = document.createElement('span');
+        tag.className = 'eq-tag';
+        tag.textContent = `[${i + 1} ${info.tag}]`;
+        li.appendChild(tag);
+        li.appendChild(document.createTextNode(info.text));
+        eqList.appendChild(li);
+      });
+    } else if (state.customFuncs.length > 0) {
+      eqTitle.textContent = '已导入函数';
+      eqMeta.textContent = `共 ${state.customFuncs.length} 条`;
+      state.customFuncs.forEach((f, i) => {
+        const li = document.createElement('li');
+        const dot = document.createElement('span');
+        dot.className = 'eq-dot';
+        dot.style.background = f.color;
+        li.appendChild(dot);
+        li.appendChild(document.createTextNode(`[${i + 1}] ${f.label}`));
+        eqList.appendChild(li);
+      });
+      return;
+    } else {
+      eqTitle.textContent = '未选中字符';
+      eqMeta.textContent = '请输入 A-Z、a-z、0-9 或导入函数';
+      const li = document.createElement('li');
+      li.textContent = '点击或悬停画布中的任意字符，可查看它在当前坐标系中的分段/参数方程。';
+      eqList.appendChild(li);
+      return;
+    }
+
+    if (state.customFuncs.length > 0) {
+      state.customFuncs.forEach((f, i) => {
+        const li = document.createElement('li');
+        const dot = document.createElement('span');
+        dot.className = 'eq-dot';
+        dot.style.background = f.color;
+        const tag = document.createElement('span');
+        tag.className = 'eq-tag';
+        tag.style.color = f.color;
+        tag.textContent = `[导入${i + 1}]`;
+        li.appendChild(dot);
+        li.appendChild(tag);
+        li.appendChild(document.createTextNode(f.label));
+        eqList.appendChild(li);
+      });
+    }
+  }
+
+  function setActiveButton(btn, active) {
+    btn.classList.toggle('active', active);
+  }
+
+  function openImportModal() {
+    importModal.classList.remove('hidden');
+    importStatus.textContent = '';
+    importStatus.classList.remove('err');
+    setTimeout(() => funcTextarea.focus(), 80);
+  }
+
+  function closeImportModal() {
+    importModal.classList.add('hidden');
+  }
+
+  btnImport.addEventListener('click', openImportModal);
+  btnCloseModal.addEventListener('click', closeImportModal);
+  btnCancelModal.addEventListener('click', closeImportModal);
+  importModal.addEventListener('click', (e) => {
+    if (e.target === importModal) closeImportModal();
+  });
+
+  btnPasteClip.addEventListener('click', async () => {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+      importStatus.classList.add('err');
+      importStatus.textContent = '当前浏览器不支持一键读取剪贴板，请长按输入框手动粘贴。';
+      return;
+    }
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (!clip.trim()) {
+        importStatus.classList.add('err');
+        importStatus.textContent = '剪贴板为空。';
+        return;
+      }
+      funcTextarea.value = clip;
+      importStatus.classList.remove('err');
+      importStatus.textContent = '已从剪贴板粘贴，点击“解析并绘制”生效。';
+    } catch {
+      importStatus.classList.add('err');
+      importStatus.textContent = '无法读取剪贴板权限，请长按输入框手动粘贴。';
+    }
+  });
+
+  btnSampleWave.addEventListener('click', () => {
+    funcTextarea.value = [
+      'y = 1.5sin(x)',
+      'y = 0.2x^2 - 2.5, x ∈ [-5, 5]',
+      'x = 3cos(t), y = 3sin(t), t ∈ [0, 6.28]'
+    ].join('\n');
+    importStatus.classList.remove('err');
+    importStatus.textContent = '已填入示例函数。';
+  });
+
+  btnSampleHeart.addEventListener('click', () => {
+    funcTextarea.value = [
+      'x = 0.22*(16sin(t)^3), y = 0.22*(13cos(t) - 5cos(2t) - 2cos(3t) - cos(4t)), t ∈ [0, 6.283]'
+    ].join('\n');
+    importStatus.classList.remove('err');
+    importStatus.textContent = '已填入心形参数方程。';
+  });
+
+  btnClearText.addEventListener('click', () => {
+    funcTextarea.value = '';
+    importStatus.textContent = '';
+    funcTextarea.focus();
+  });
+
+  btnClearFuncs.addEventListener('click', () => {
+    const snap = snapshotDoc();
+    state.customFuncs = [];
+    updateImportBadge();
+    layoutString(state.text);
+    computeTransform();
+    scheduleRender();
+    if (!docsEqual(snap, snapshotDoc())) pushUndo(snap, 'funcs');
+    importStatus.classList.remove('err');
+    importStatus.textContent = '已清空画布上的导入函数。';
+  });
+
+  btnApplyFuncs.addEventListener('click', () => {
+    const { funcs, errors } = parseMultipleFunctions(funcTextarea.value);
+    if (errors.length > 0 && funcs.length === 0) {
+      importStatus.classList.add('err');
+      importStatus.textContent = errors.slice(0, 3).join('；');
+      return;
+    }
+    const snap = snapshotDoc();
+    state.customFuncs = funcs.map((f) => Object.assign(f, { dx: 0, dy: 0 }));
+    updateImportBadge();
+    layoutString(state.text);
+    if (state.text.trim() === '' && funcs.length > 0) {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      updateZoomReadout();
+    }
+    computeTransform();
+    scheduleRender();
+    if (!docsEqual(snap, snapshotDoc())) pushUndo(snap, 'import');
+
+    if (errors.length > 0) {
+      importStatus.classList.add('err');
+      importStatus.textContent = `已导入 ${funcs.length} 条；忽略错误：${errors.slice(0, 2).join('；')}`;
+    } else {
+      importStatus.classList.remove('err');
+      importStatus.textContent = `成功导入 ${funcs.length} 条函数。`;
+      closeImportModal();
+    }
+  });
+
+  textInput.addEventListener('input', () => {
+    const prevSnap = snapshotDoc();
+    const oldText = state.text;
+    const clean = sanitizeText(textInput.value);
+    if (clean !== textInput.value) {
+      const pos = textInput.selectionStart;
+      textInput.value = clean;
+      if (pos !== null) {
+        const nextPos = Math.max(0, Math.min(clean.length, pos - 1));
+        textInput.setSelectionRange(nextPos, nextPos);
+      }
+    }
+    // 字符增减时对偏移数组做对齐：未改动的前缀保留偏移，后面的新字符归零
+    let common = 0;
+    const minLen = Math.min(oldText.length, clean.length);
+    while (common < minLen && oldText[common] === clean[common]) common++;
+    const nextOffsets = [];
+    for (let i = 0; i < clean.length; i++) {
+      nextOffsets.push(i < common ? (state.charOffsets[i] || { dx: 0, dy: 0 }) : { dx: 0, dy: 0 });
+    }
+    state.charOffsets = nextOffsets;
+    state.text = clean;
+    state.hoveredIdx = -1;
+    state.zoom = 1;
+    state.panX = 0;
+    state.panY = 0;
+    updateZoomReadout();
+    layoutString(state.text);
+    computeTransform();
+    startDrawAnimation();
+    if (prevSnap.text !== clean) pushUndo(prevSnap, 'text');
+  });
+
+  btnGrid.addEventListener('click', () => {
+    state.showGrid = !state.showGrid;
+    setActiveButton(btnGrid, state.showGrid);
+    scheduleRender();
+  });
+
+  btnPoints.addEventListener('click', () => {
+    state.showPoints = !state.showPoints;
+    setActiveButton(btnPoints, state.showPoints);
+    scheduleRender();
+  });
+
+  btnEq.addEventListener('click', () => {
+    state.showEq = !state.showEq;
+    setActiveButton(btnEq, state.showEq);
+    eqPanel.classList.toggle('hidden', !state.showEq);
+    requestAnimationFrame(resizeCanvas);
+  });
+
+  btnZoomIn.addEventListener('click', () => zoomAt(1.25, state.view.w / 2, state.view.h / 2));
+  btnZoomOut.addEventListener('click', () => zoomAt(1 / 1.25, state.view.w / 2, state.view.h / 2));
+  btnZoomReset.addEventListener('click', resetView);
+
+  // ← → ↑ ↓ 按钮：点一下移 0.5 格；按住 0.34 秒后每 0.11 秒连续移 0.25 格（作用于选中的字母 / 整串）
+  function bindHoldRepeat(btn, dx, dy) {
+    let holdTimer = 0;
+    let repTimer = 0;
+    let repeated = false;
+    let holdSnap = null;
+    const stop = () => {
+      clearTimeout(holdTimer);
+      clearInterval(repTimer);
+      holdTimer = 0;
+      repTimer = 0;
+    };
+    const finishHold = () => {
+      if (holdSnap && !docsEqual(holdSnap, snapshotDoc())) pushUndo(holdSnap, 'step');
+      holdSnap = null;
+    };
+    btn.addEventListener('pointerdown', () => {
+      repeated = false;
+      stop();
+      holdSnap = snapshotDoc();
+      holdTimer = setTimeout(() => {
+        repeated = true;
+        stepSelected(dx * 0.5, dy * 0.5);
+        repTimer = setInterval(() => stepSelected(dx * 0.5, dy * 0.5), 110);
+      }, 340);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => btn.addEventListener(ev, () => {
+      stop();
+      if (repeated) finishHold();
+    }));
+    btn.addEventListener('click', () => {
+      if (repeated) { repeated = false; return; }
+      const snap = holdSnap || snapshotDoc();
+      holdSnap = null;
+      stepSelected(dx, dy);
+      if (!docsEqual(snap, snapshotDoc())) pushUndo(snap, 'step');
+    });
+  }
+  bindHoldRepeat(btnMoveLeft, -0.5, 0);
+  bindHoldRepeat(btnMoveRight, 0.5, 0);
+  bindHoldRepeat(btnMoveUp, 0, 0.5);
+  bindHoldRepeat(btnMoveDown, 0, -0.5);
+  btnMoveAll.addEventListener('click', () => {
+    state.moveAll = !state.moveAll;
+    btnMoveAll.classList.toggle('active', state.moveAll);
+    btnMoveAll.title = state.moveAll
+      ? '整串模式：开（点一下切回单字）'
+      : '整串模式：关（点一下开启，整串字母一起动）';
+    updateOffsetReadout();
+    showToast(state.moveAll
+      ? '整串模式：拖任意字母或按方向键 = 整串一起动'
+      : '单字模式：拖动/方向键只动选中的那一个字母');
+    scheduleRender();
+  });
+  btnMoveReset.addEventListener('click', () => {
+    const snap = snapshotDoc();
+    if (state.moveAll) {
+      if (!setGroupOffset(0, 0)) showToast('整串偏移已经是 0,0');
+    } else {
+      const off = selectedOffset();
+      if (!off) {
+        showToast('先点选一个字母，再复位');
+        return;
+      }
+      if (!setCharOffset(state.selectedIdx, 0, 0)) showToast('这个字母偏移已经是 0,0');
+    }
+    if (!docsEqual(snap, snapshotDoc())) pushUndo(snap, 'reset');
+  });
+
+  btnUndo.addEventListener('click', undo);
+  btnRedo.addEventListener('click', redo);
+  window.addEventListener('keydown', (e) => {
+    if (!(e.ctrlKey || e.metaKey)) return;
+    if (e.target === textInput) return;   // 输入框内保留系统自带的文字撤销
+    const k = e.key.toLowerCase();
+    if (k === 'z' && !e.shiftKey) {
+      e.preventDefault();
+      undo();
+    } else if (k === 'y' || (k === 'z' && e.shiftKey)) {
+      e.preventDefault();
+      redo();
+    }
+  });
+
+  btnReplay.addEventListener('click', startDrawAnimation);
+
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = canvas.getBoundingClientRect();
+    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    zoomAt(factor, e.clientX - rect.left, e.clientY - rect.top);
+  }, { passive: false });
+
+  const pointers = new Map();
+  let dragMoved = false;
+  let downPos = { x: 0, y: 0 };
+  let lastPan = { x: 0, y: 0 };
+  let lastPinchDist = 0;
+  let lastPinchMid = null;   // 双指捏合时上一帧的两指中点（用于双指整体平移）
+  let dragSnap = null;       // 本次拖动开始前的快照（松手后压入撤回栈）
+  let glyphDrag = null;   // { id, idx, startX, startY, startDx, startDy, unitPx, moved }：拖某个字母（上下左右）
+  let funcDrag = null;    // { id, index, startX, startY, startDx, startDy, unitPx, moved }：拖某条导入函数曲线
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) {
+      dragMoved = false;
+      downPos = { x: e.clientX, y: e.clientY };
+      lastPan = { x: e.clientX, y: e.clientY };
+      glyphDrag = null;
+      funcDrag = null;
+      dragSnap = snapshotDoc();
+      // ① 按在某个字母的方框内 → 「整串」模式拖整串；否则只拖这一个字母（同时自动选中它）
+      const hit = hitTestChar(e.clientX, e.clientY);
+      if (hit >= 0) {
+        if (hit !== state.selectedIdx) {
+          state.selectedIdx = hit;
+          hint.style.display = 'none';
+          updateEquationPanel();
+          updateOffsetReadout();
+          scheduleRender();
+        }
+        if (state.moveAll) {
+          const g = state.groupOffset;
+          glyphDrag = {
+            id: e.pointerId,
+            all: true,
+            idx: -1,
+            startX: e.clientX,
+            startY: e.clientY,
+            startDx: g.dx,
+            startDy: g.dy,
+            unitPx: state.view.unitPx,
+            moved: false
+          };
+        } else {
+          const off = state.charOffsets[hit] || { dx: 0, dy: 0 };
+          glyphDrag = {
+            id: e.pointerId,
+            all: false,
+            idx: hit,
+            startX: e.clientX,
+            startY: e.clientY,
+            startDx: off.dx,
+            startDy: off.dy,
+            unitPx: state.view.unitPx,
+            moved: false
+          };
+        }
+      } else {
+        // ② 按在导入函数曲线附近 → 拖那条曲线
+        const fi = hitTestCustomFunc(e.clientX, e.clientY);
+        if (fi >= 0) {
+          const f = state.customFuncs[fi];
+          funcDrag = {
+            id: e.pointerId,
+            index: fi,
+            startX: e.clientX,
+            startY: e.clientY,
+            startDx: f.dx || 0,
+            startDy: f.dy || 0,
+            unitPx: state.view.unitPx,
+            moved: false
+          };
+        }
+      }
+    } else if (pointers.size === 2) {
+      const [p1, p2] = Array.from(pointers.values());
+      lastPinchDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      lastPinchMid = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      dragMoved = true;
+      glyphDrag = null;
+      funcDrag = null;
+      dragSnap = null;
+    }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (pointers.has(e.pointerId)) {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        const [p1, p2] = Array.from(pointers.values());
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const midX = (p1.x + p2.x) / 2;
+        const midY = (p1.y + p2.y) / 2;
+        const rect = canvas.getBoundingClientRect();
+        const cx = midX - rect.left;
+        const cy = midY - rect.top;
+        if (lastPinchDist > 10 && dist > 10) {
+          // 先把上一帧中点对应的世界点记下来（zoomAt 会改动变换）
+          const prevMid = lastPinchMid;
+          const wx = prevMid ? toWX(prevMid.x - rect.left) : 0;
+          const wy = prevMid ? toWY(prevMid.y - rect.top) : 0;
+          zoomAt(dist / lastPinchDist, cx, cy);
+          // 双指整体平移：把上一帧中点对应的世界点挪到当前中点
+          if (prevMid) {
+            state.panX += cx - toSX(wx);
+            state.panY += cy - toSY(wy);
+            computeTransform();
+            scheduleRender();
+          }
+        }
+        lastPinchDist = dist;
+        lastPinchMid = { x: midX, y: midY };
+        return;
+      }
+      // 拖字母：「整串」模式整串一起动，否则只动按住的这一个字母（上下左右自由拖）
+      if (glyphDrag && glyphDrag.id === e.pointerId) {
+        const mx = e.clientX - glyphDrag.startX;
+        const my = e.clientY - glyphDrag.startY;
+        if (!glyphDrag.moved) {
+          if (Math.hypot(mx, my) >= 5) {
+            glyphDrag.moved = true;
+            dragMoved = true;
+            if (e.pointerType !== 'touch') canvas.style.cursor = 'move';
+          } else {
+            return;
+          }
+        }
+        if (glyphDrag.all) {
+          setGroupOffset(glyphDrag.startDx + mx / glyphDrag.unitPx, glyphDrag.startDy - my / glyphDrag.unitPx, true);
+          const g = state.groupOffset;
+          showToast(`整串字母 偏移 x ${signed(g.dx)}，y ${signed(g.dy)}`);
+        } else {
+          setCharOffset(glyphDrag.idx, glyphDrag.startDx + mx / glyphDrag.unitPx, glyphDrag.startDy - my / glyphDrag.unitPx, true);
+          const cur = state.charOffsets[glyphDrag.idx];
+          const it = state.glyphItems[glyphDrag.idx];
+          if (cur && it) showToast(`字符 "${it.ch}" 偏移 x ${signed(cur.dx)}，y ${signed(cur.dy)}`);
+        }
+        lastPan = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      // 拖导入的函数曲线：上下左右自由拖
+      if (funcDrag && funcDrag.id === e.pointerId) {
+        const mx = e.clientX - funcDrag.startX;
+        const my = e.clientY - funcDrag.startY;
+        if (!funcDrag.moved) {
+          if (Math.hypot(mx, my) >= 5) {
+            funcDrag.moved = true;
+            dragMoved = true;
+            if (e.pointerType !== 'touch') canvas.style.cursor = 'move';
+          } else {
+            return;
+          }
+        }
+        setFuncOffset(funcDrag.index, funcDrag.startDx + mx / funcDrag.unitPx, funcDrag.startDy - my / funcDrag.unitPx, true);
+        const f = state.customFuncs[funcDrag.index];
+        if (f) showToast(`导入函数 #${funcDrag.index + 1} 偏移 x ${signed(f.dx || 0)}，y ${signed(f.dy || 0)}`);
+        lastPan = { x: e.clientX, y: e.clientY };
+        return;
+      }
+      const dx = e.clientX - lastPan.x;
+      const dy = e.clientY - lastPan.y;
+      if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) {
+        dragMoved = true;
+      }
+      if (dragMoved) {
+        state.panX += dx;
+        state.panY += dy;
+        computeTransform();
+        scheduleRender();
+      }
+      lastPan = { x: e.clientX, y: e.clientY };
+      return;
+    }
+
+    if (e.pointerType === 'touch') return;
+    const hit = hitTestChar(e.clientX, e.clientY);
+    if (hit !== state.hoveredIdx) {
+      state.hoveredIdx = hit;
+      canvas.style.cursor = hit >= 0 ? 'pointer' : (hitTestCustomFunc(e.clientX, e.clientY) >= 0 ? 'move' : 'grab');
+      updateEquationPanel();
+      scheduleRender();
+    } else if (hit < 0) {
+      const want = hitTestCustomFunc(e.clientX, e.clientY) >= 0 ? 'move' : 'grab';
+      if (canvas.style.cursor !== want) canvas.style.cursor = want;
+    }
+  });
+
+  function onPointerEnd(e) {
+    if (glyphDrag && glyphDrag.id === e.pointerId) {
+      const wasMoved = glyphDrag.moved;
+      glyphDrag = null;
+      if (e.pointerType !== 'touch') canvas.style.cursor = 'grab';
+      if (wasMoved) {
+        if (dragSnap && !docsEqual(dragSnap, snapshotDoc())) pushUndo(dragSnap, 'drag');
+        dragSnap = null;
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
+        updateEquationPanel();
+        updateOffsetReadout();
+        scheduleRender();
+        return;
+      }
+    }
+    if (funcDrag && funcDrag.id === e.pointerId) {
+      const wasMoved = funcDrag.moved;
+      funcDrag = null;
+      if (e.pointerType !== 'touch') canvas.style.cursor = 'grab';
+      if (wasMoved) {
+        if (dragSnap && !docsEqual(dragSnap, snapshotDoc())) pushUndo(dragSnap, 'drag');
+        dragSnap = null;
+        pointers.delete(e.pointerId);
+        if (pointers.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
+        updateEquationPanel();
+        scheduleRender();
+        return;
+      }
+    }
+    if (pointers.size === 1 && !dragMoved) {
+      const hit = hitTestChar(e.clientX, e.clientY);
+      if (hit >= 0) {
+        state.selectedIdx = hit;
+        hint.style.display = 'none';
+        setPanelOpen(true);     // 点选字母 → 展开方程面板
+      } else {
+        state.selectedIdx = -1;
+        setPanelOpen(false);    // 点空白取消选中 → 面板自动收起
+      }
+      state.hoveredIdx = -1;
+      updateEquationPanel();
+      updateOffsetReadout();
+      scheduleRender();
+    }
+    dragSnap = null;
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) { lastPinchDist = 0; lastPinchMid = null; }
+  }
+
+  canvas.addEventListener('pointerup', onPointerEnd);
+  canvas.addEventListener('pointercancel', onPointerEnd);
+  canvas.addEventListener('pointerleave', () => {
+    if (pointers.size === 0 && state.hoveredIdx !== -1) {
+      state.hoveredIdx = -1;
+      updateEquationPanel();
+      scheduleRender();
+    }
+  });
+
+  window.addEventListener('resize', () => { resizeCanvas(); scheduleLgRefresh(); });
+  window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 80));
+  // 方程面板内容增减会改变画布区域高度，用 ResizeObserver 及时重设画布分辨率，避免画面被拉伸变形
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resizeCanvas()).observe(canvas.parentElement);
+  }
+
+  layoutString(state.text);
+  updateZoomReadout();
+  updateOffsetReadout();
+  updateHistoryButtons();
+  resizeCanvas();
+  startDrawAnimation();
+  lgRefresh();
+  if (window.ResizeObserver) {
+    const lgRO = new ResizeObserver(scheduleLgRefresh);
+    document.querySelectorAll('.topbar, .eq-panel, .modal').forEach((el) => lgRO.observe(el));
+  }
+})();
+</script>
+</body>
+</html>

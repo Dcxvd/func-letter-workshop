@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/bg" />
+    <!-- 注意：这里必须引用 PNG 位图（@drawable/splash_logo）。
+         不能写 @mipmap/ic_launcher —— 在 Android 8.0+ 上它是自适应图标 XML，
+         放进 <bitmap> 会在启动时抛 Resources$NotFoundException 导致闪退。 -->
+    <item
+        android:width="96dp"
+        android:height="96dp"
+        android:gravity="center">
+        <bitmap
+            android:gravity="center"
+            android:src="@drawable/splash_logo" />
+    </item>
+</layer-list>
