@@ -28,13 +28,13 @@
 ## 下载与使用
 
 - **安卓版**：到 [Releases](../../releases) 下载最新的 `FuncLetter-v1.7.2.apk`，安装即可（完全离线、无权限）。
-- **网页版**：下载 [`web/index.html`](web/index.html) 用浏览器打开。
+- **网页版**：下载 [`docs/index.html`](docs/index.html) 用浏览器打开。
 - **在线试玩**：https://w173637.github.io/func-letter-workshop/
 
 ## 目录结构
 
 ```
-├── web/index.html          v1.7.2 单文件网页（与安卓 assets 内的同一份）
+├── docs/index.html         v1.7.2 单文件网页（与安卓 assets 内的同一份，也是 GitHub Pages 站点）
 ├── android/                安卓工程源码
 │   ├── AndroidManifest.xml 清单（包名 com.letterlab.funcgraph，minSdk 24 / targetSdk 34，无权限）
 │   ├── src/                全屏 WebView 外壳 + 剪贴板 JS 桥
